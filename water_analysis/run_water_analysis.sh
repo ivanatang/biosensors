@@ -48,6 +48,13 @@ set -euo pipefail
 # was invoked from (not this script's real location), so relative script
 # paths silently fail with FileNotFoundError depending on the caller's CWD.
 R_SCORE_SCRIPT="/projects/ivta1597/biosensors/water_analysis/R_score_calc.py"
+# FEAT_CONFIG lets a caller point this worker's analysis at another cohort
+# (e.g. the BA arm set via config_ba.yaml) without editing the hardcoded
+# paths in the python scripts. Unset means the LCA cohort defaults, so
+# existing invocations are unchanged.
+FEAT_ARGS=()
+[[ -n "${FEAT_CONFIG:-}" ]] && FEAT_ARGS=(--config "$FEAT_CONFIG")
+
 HBOND_THRESHOLD_SCRIPT="/projects/ivta1597/biosensors/water_analysis/Hbond_threshold.py"
 HBOND_STABILITY_SCRIPT="/projects/ivta1597/biosensors/water_analysis/water_hbond_stability.py"
 
@@ -79,7 +86,7 @@ echo "============================================================"
 
 echo ""
 echo "=== Step 1: R_score_calc.py ==="
-python "$R_SCORE_SCRIPT" --seq_id $seq_id --seq_type $seq_type --start-ns $start_ns --end-ns $end_ns --ligand-region $ligand_region --suffix "$suffix"
+python "$R_SCORE_SCRIPT" --seq_id $seq_id --seq_type $seq_type --start-ns $start_ns --end-ns $end_ns --ligand-region $ligand_region --suffix "$suffix" "${FEAT_ARGS[@]}"
 if [ $? -ne 0 ]; then
     echo "ERROR: R_score_calc.py failed for $seq_id"
     exit 1

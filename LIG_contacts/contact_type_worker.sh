@@ -28,6 +28,13 @@
 # USER VARIABLES
 # ─────────────────────────────────────────────
 PYTHON_SCRIPT="/projects/ivta1597/biosensors/LIG_contacts/contact_type_analysis.py"
+# FEAT_CONFIG lets a caller point this worker's analysis at another cohort
+# (e.g. the BA arm set via config_ba.yaml) without editing the hardcoded
+# paths in the python scripts. Unset means the LCA cohort defaults, so
+# existing invocations are unchanged.
+FEAT_ARGS=()
+[[ -n "${FEAT_CONFIG:-}" ]] && FEAT_ARGS=(--config "$FEAT_CONFIG")
+
 CONDA_ENV="biosensors"
 LOG_DIR="/projects/ivta1597/biosensors/LIG_contacts/logs"
 
@@ -70,6 +77,6 @@ python "${PYTHON_SCRIPT}" "${SEQ_ID}"    \
     --start-ns "${START_NS}"             \
     --end-ns   "${END_NS}"               \
     --ligand-region "${LIGAND_REGION}"   \
-    --suffix "${SUFFIX}"
+    --suffix "${SUFFIX}" "${FEAT_ARGS[@]}"
 
 echo "Finished at: $(date)"

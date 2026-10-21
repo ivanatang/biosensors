@@ -33,6 +33,13 @@
 # ============================================================
 
 PYTHON_SCRIPT="/projects/ivta1597/biosensors/water_analysis/gate_latch_water_bridge.py"
+# FEAT_CONFIG lets a caller point this worker's analysis at another cohort
+# (e.g. the BA arm set via config_ba.yaml) without editing the hardcoded
+# paths in the python scripts. Unset means the LCA cohort defaults, so
+# existing invocations are unchanged.
+FEAT_ARGS=()
+[[ -n "${FEAT_CONFIG:-}" ]] && FEAT_ARGS=(--config "$FEAT_CONFIG")
+
 
 set -euo pipefail
 
@@ -65,6 +72,6 @@ echo "============================================================"
 python "$PYTHON_SCRIPT" \
     --seq_id "$seq_id" --seq_type "$seq_type" \
     --start-ns "$start_ns" --end-ns "$end_ns" \
-    --ligand-region "$ligand_region" --suffix "$suffix"
+    --ligand-region "$ligand_region" --suffix "$suffix" "${FEAT_ARGS[@]}"
 
 echo "Finished at: $(date)"

@@ -58,6 +58,9 @@ import numpy as np
 import pandas as pd
 import mdtraj as md
 import argparse
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import feature_paths
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
@@ -87,6 +90,7 @@ parser.add_argument('--suffix', default='',
                     help="Run-directory/output suffix, e.g. '_qfix' for the "
                          "bond-order/charge-fix systems (default: '', the "
                          "standard production directory)")
+feature_paths.add_base_args(parser)
 args = parser.parse_args()
 seq_id   = args.seq_id
 seq_type = args.seq_type
@@ -112,6 +116,11 @@ CUTOFFS_ANG = [float(x) for x in args.cutoffs.split(',')]
 input_base  = "/pl/active/shirts_archive/IvanaTang/biosensors"
 output_base = "/scratch/alpine/ivta1597/LCA_boltz_models"
 prod   = f"prod_md_0p9_cutoff_3dt_64x1_16PME_642dd{args.suffix}"
+
+# --base/--config point this at another cohort (e.g. the BA arm set); with
+# no override the paths above are used unchanged.
+input_base, output_base, prod = feature_paths.resolve_bases(
+    args, input_base, output_base, prod)
 
 traj_path = os.path.join(input_base, seq_type, seq_id, prod, "prod_md_500ns.xtc")
 top_path  = os.path.join(input_base, seq_type, seq_id, prod, "prod_md_500ns.gro")

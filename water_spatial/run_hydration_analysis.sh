@@ -40,6 +40,13 @@ set -euo pipefail
 # was invoked from (not this script's real location), so a relative script
 # path silently fails with FileNotFoundError depending on the caller's CWD.
 HYDRATION_CALC_SCRIPT="/projects/ivta1597/biosensors/water_spatial/hydration_calc.py"
+# FEAT_CONFIG lets a caller point this worker's analysis at another cohort
+# (e.g. the BA arm set via config_ba.yaml) without editing the hardcoded
+# paths in the python scripts. Unset means the LCA cohort defaults, so
+# existing invocations are unchanged.
+FEAT_ARGS=()
+[[ -n "${FEAT_CONFIG:-}" ]] && FEAT_ARGS=(--config "$FEAT_CONFIG")
+
 
 module purge
 module load anaconda
@@ -79,7 +86,7 @@ python "$HYDRATION_CALC_SCRIPT" \
     --end-ns   "$end_ns"   \
     --cutoffs  "$cutoffs"  \
     --stride   "$stride"   \
-    --suffix   "$suffix"
+    --suffix   "$suffix" "${FEAT_ARGS[@]}"
 
 echo ""
 echo "============================================================"
