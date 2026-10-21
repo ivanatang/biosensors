@@ -66,9 +66,10 @@ run_stage() {
         # salt_bridge_analysis.py already takes a config path positionally, so
         # it gets config_ba.yaml directly rather than through FEAT_CONFIG.
         salt)      bash "${SCRIPT_DIR}/salt_bridge/submit_salt_bridge.sh"                "$SEQ_LIST" 40 500 "$CONFIG" ;;
-        # 0-500 ns, core: the window and region the feature table's water-bridge
-        # columns were built from (WB_TAG = 0_500ns in build_qfix_feat_table.py).
-        bridge)    bash "${SCRIPT_DIR}/water_analysis/submit_gate_latch_water_bridge.sh" "$SEQ_LIST" 0 500 core "$SUF" ;;
+        # 40-500 ns, core: aligned with every other family's window. The
+        # driver's own default start is 0 ns (for first_appearance_ns, which
+        # is not a model feature), so the start must be passed explicitly.
+        bridge)    bash "${SCRIPT_DIR}/water_analysis/submit_gate_latch_water_bridge.sh" "$SEQ_LIST" 40 500 core "$SUF" ;;
         hydration) bash "${SCRIPT_DIR}/water_spatial/submit_hydration_analysis.sh"       "$SEQ_LIST" pocket_residues 40 500 3,4,5,6,8 10 "$SUF" ;;
         *) echo "Unknown stage: $1" >&2; return 1 ;;
     esac

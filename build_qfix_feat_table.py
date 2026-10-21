@@ -20,7 +20,12 @@ import pandas as pd
 POCKET_RESIDUES = [58, 59, 62, 83, 87, 88, 89, 92, 110, 115, 116, 117, 120, 122, 159, 160, 163, 164]
 RMSD_REGIONS = ["Gate", "Latch"]
 TAG = "40_500ns"
-WB_TAG = "0_500ns"
+# The water-bridge family used to be read from a 0-500 ns run while every
+# other family used 40-500 ns. The 0 ns start was chosen so the script's
+# first_appearance_ns was meaningful, but that column is not a model feature,
+# and including 0-40 ns fed the model the equilibration-contaminated frames
+# every other family discards. Now aligned to TAG.
+WB_TAG = TAG
 
 
 def parse_args():
