@@ -27,6 +27,7 @@ Usage:
 import os
 import sys
 import argparse
+import feature_paths
 import numpy as np
 import pandas as pd
 
@@ -154,12 +155,17 @@ def main():
                              "standard production directory). Applies to every "
                              "sequence in seq_list -- run _qfix sequences via a "
                              "separate seq_list from standard ones.")
+    feature_paths.add_base_args(parser)
     args = parser.parse_args()
     tag = args.tag
     end_ns = args.end_ns
 
-    global RUNREL
+    global RUNREL, BASE
     RUNREL = f"{RUNREL}{args.suffix}"
+
+    # --base/--config point this at another cohort (e.g. the BA arm set);
+    # with no override the module-level paths are used unchanged.
+    BASE, _, RUNREL = feature_paths.resolve_bases(args, BASE, BASE, RUNREL)
 
     if not os.path.exists(args.seq_list):
         print(f"ERROR: seq list not found: {args.seq_list}")

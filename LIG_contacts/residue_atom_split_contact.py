@@ -102,66 +102,12 @@ STRIDE          = 1
 
 BACKBONE_ATOM_NAMES = {"N", "CA", "C", "O"}
 
-# Same core/tail ligand-atom split as contact_type_analysis.py /
-# R_score_calc.py / gate_latch_water_bridge.py (see either for the full
-# derivation rationale).
-#
-# Boltz-2 doesn't guarantee a stable heavy-atom order even for the same
-# ligand chemistry across prediction batches (the original 95-seq LCA
-# cohort and the 4-sequence new-ligand test batch order the same LCA
-# molecule differently), and CDCA/GLCA/LCA3S are chemically distinct
-# ligands (extra ring hydroxyl, glycine conjugate, sulfate ester in place
-# of the free 3-OH, respectively). Each pattern below was derived once from
-# that ligand's own standalone PDB (with CONECT records): prune degree-1
-# leaves to isolate the fused steroid-ring core, then take the largest
-# connected component off it as the tail (the solvent-facing side chain;
-# for GLCA this extends through the amide and glycine conjugate, the
-# analogous terminus once LCA's free acid becomes an amide).
-LIGAND_PATTERNS = [
-    # (label, expected_elements, tail_ordinals)
-    ('LCA (original 95-seq cohort)',
-     ['O', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 3, 4, 7, 9, 19}),
-    ('LCA (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-    ('CDCA (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-    ('GLCA (new-ligand test batch, tail includes glycine conjugate)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'N', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}),
-    ('LCA3S (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'S', 'O', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-]
-
-
-def get_tail_ordinals(seq_id, got_elements):
-    """Looks up the tail-atom ordinal positions for a ligand's element order.
-
-    Args:
-        seq_id (str): Sequence ID, used only in the error message.
-        got_elements (list[str]): Heavy-atom element symbols for this
-            ligand, in topology order.
-
-    Returns:
-        set[int]: Ordinal positions (0-indexed) of the tail's heavy atoms.
-
-    Raises:
-        ValueError: `got_elements` doesn't match any pattern in
-            LIGAND_PATTERNS (a new ligand or a new Boltz-2 atom ordering).
-    """
-    for label, expected, tail_ordinals in LIGAND_PATTERNS:
-        if got_elements == expected:
-            return tail_ordinals
-    known = "\n".join(f"  {label}: {pat}" for label, pat, _ in LIGAND_PATTERNS)
-    raise ValueError(
-        f"[{seq_id}] Ligand heavy-atom element order doesn't match any known "
-        f"pattern (likely a new ligand, or a new Boltz-2 batch with yet "
-        f"another atom ordering -- derive its own pattern and add it to "
-        f"LIGAND_PATTERNS).\nGot: {got_elements}\nKnown patterns:\n{known}"
-    )
+# LIGAND_PATTERNS / get_tail_ordinals live in ligand_regions.py at the repo
+# root so all four feature families share one definition; sys.path needs the
+# root because this script runs from its own subdirectory.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from ligand_regions import get_tail_ordinals
+import feature_paths
 
 
 def parse_args():
@@ -182,6 +128,7 @@ def parse_args():
     parser.add_argument("--ligand-region", choices=["whole", "core", "tail"], default="core",
                         help="Ligand atoms to test contact against (default: core, "
                              "since this is testing the core-preferential finding at 116)")
+    feature_paths.add_base_args(parser)
     return parser.parse_args()
 
 
@@ -311,6 +258,8 @@ def min_dist_occupancy(traj, atom_indices, lig_atoms):
 def main():
     """Runs the backbone/side-chain atom-split contact analysis for one
     sequence end to end."""
+    global base, output_base, runrel
+
     args     = parse_args()
     seq_id   = args.seq_id
     resseq   = args.resseq
@@ -321,6 +270,13 @@ def main():
     TAG      = f"{int(start_ns)}_{int(end_ns)}ns"
     ligand_region = args.ligand_region
     REGION_TAG = "" if ligand_region == "whole" else f"_{ligand_region}"
+
+    # --base/--config point this at another cohort (e.g. the BA arm set); with
+    # no override the module-level paths are used unchanged. This script has no
+    # --suffix flag, so a cohort whose run directory is named differently (the
+    # BA set's _qfix suffix) supplies it through --config's paths.runrel.
+    base, output_base, runrel = feature_paths.resolve_bases(
+        args, base, output_base, runrel)
 
     tagged_output_dir = os.path.join(
         output_base, f"residue_atomsplit_results_{TAG}{REGION_TAG}"

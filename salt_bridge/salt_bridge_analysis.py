@@ -12,6 +12,7 @@ Usage:
         [--start-ns START] [--end-ns END]
 """
 import os
+import re
 import sys
 import argparse
 import numpy as np
@@ -65,6 +66,41 @@ lig_resname = cfg["ligand"]["resname"]
 lig = u.select_atoms(f"resname {lig_resname}")
 
 
+# Two-letter elements present in these systems (counterions and the Sage
+# ligand set). Anything else parsed from a name falls back to one letter.
+TWO_LETTER_ELEMENTS = {"Cl", "Na", "Br", "Mg", "Zn", "Ca", "Fe"}
+
+
+def atom_element(atom):
+    """Returns an atom's chemical element symbol.
+
+    Prefers the topology's own `element` attribute and falls back to parsing
+    the atom name. Matching on the raw name works only while the ligand .itp
+    uses OpenFF's generic per-element names ("C", "O", "S"); a topology
+    carrying unique names ("O41", "C44", ...) would match none of them and
+    silently yield an empty candidate set, so the element is what the
+    chemistry checks should key on.
+
+    The name fallback takes a two-letter prefix only when it spells an
+    element this project actually encounters, otherwise the first letter: a
+    sulfate-ester oxygen named "OS3" starts with the letters of osmium, and
+    taking the longest alphabetic run would call it Os and drop it from the
+    oxygen search.
+
+    Args:
+        atom (MDAnalysis.core.groups.Atom): Atom to identify.
+
+    Returns:
+        str: Element symbol, capitalized (e.g. "C", "O", "S").
+    """
+    element = getattr(atom, "element", "")
+    if not element:
+        letters = re.match(r"[A-Za-z]+", atom.name).group(0)
+        two = letters[:2].capitalize()
+        element = two if two in TWO_LETTER_ELEMENTS else letters[0]
+    return element.capitalize()
+
+
 def find_carboxylate(atomgroup):
     """Locates a deprotonated carboxylate group by structural signature.
 
@@ -88,13 +124,13 @@ def find_carboxylate(atomgroup):
     """
     candidates = {}  # carbon atom index -> list of its terminal O atoms
     for atom in atomgroup:
-        if atom.name != "O":
+        if atom_element(atom) != "O":
             continue
         bonded = atom.bonded_atoms
         if len(bonded) != 1:
             continue  # has an H (hydroxyl) or otherwise isn't terminal
         neighbor = bonded[0]
-        if neighbor.name != "C":
+        if atom_element(neighbor) != "C":
             continue  # e.g. a sulfate ester's O, bonded to S not C
         candidates.setdefault(neighbor.index, []).append(atom)
 

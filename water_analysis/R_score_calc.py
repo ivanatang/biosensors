@@ -40,6 +40,13 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import mdtraj as md
 import argparse
+# LIGAND_PATTERNS / get_tail_ordinals live in ligand_regions.py at the repo
+# root so all four feature families share one definition; sys.path needs the
+# root because this script runs from its own subdirectory.
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from ligand_regions import get_tail_ordinals
+import feature_paths
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
@@ -58,6 +65,7 @@ parser.add_argument('--suffix', default='',
                     help="Run-directory/output suffix, e.g. '_qfix' for the "
                          "bond-order/charge-fix systems (default: '', the "
                          "standard production directory)")
+feature_paths.add_base_args(parser)
 args = parser.parse_args()
 seq_id   = args.seq_id
 seq_type = args.seq_type
@@ -80,6 +88,11 @@ output_base = "/scratch/alpine/ivta1597/LCA_boltz_models"
 ext    = "HMR/dodecahedron"
 prod   = f"prod_md_0p9_cutoff_3dt_64x1_16PME_642dd{args.suffix}"
 
+# --base/--config point this at another cohort (e.g. the BA arm set); with
+# no override the paths above are used unchanged.
+input_base, output_base, prod = feature_paths.resolve_bases(
+    args, input_base, output_base, prod)
+
 traj_path = os.path.join(input_base, seq_type, seq_id, prod, "prod_md_500ns.xtc")
 top_path  = os.path.join(input_base, seq_type, seq_id, prod, "prod_md_500ns.gro")
 
@@ -94,73 +107,6 @@ LIG_RESNAME    = "LIG"
 WATER_RESNAMES = {"HOH", "WAT", "SOL"}
 ION_RESNAMES   = {"NA", "CL", "NA+", "CL-"}
 
-# Ligand heavy-atom split between the C20-C24 pentanoic-acid tail (side
-# chain off the steroid D-ring, ending in the carboxylate) and everything
-# else (fused 4-ring core, angular methyls, ring hydroxyls/sulfate).
-#
-# Expressed as 0-indexed ORDINAL POSITIONS in topology order, not atom
-# names: the production .itp/.gro use generic per-element names ("O", "O",
-# "C", ...), not the unique names ("O41", "C44", ...) in the standalone
-# ligand_<seq_id>.pdb used to derive this split, so name-based matching
-# would silently select the wrong atoms. Atom order is preserved between a
-# sequence's standalone PDB and its .gro, but NOT across Boltz-2 prediction
-# batches (the original 95-seq LCA cohort and the 4-sequence new-ligand
-# test batch order the same LCA molecule differently), and CDCA/GLCA/LCA3S
-# are chemically distinct ligands (extra ring hydroxyl, glycine conjugate,
-# sulfate ester in place of the free 3-OH, respectively).
-#
-# Each pattern was derived once from that ligand's own standalone PDB (with
-# CONECT records): prune degree-1 leaves to isolate the fused steroid-ring
-# core, then take the largest connected component off it as the tail (the
-# solvent-facing side chain; for GLCA this extends through the amide and
-# glycine conjugate, the analogous terminus once LCA's free acid becomes an
-# amide). get_tail_ordinals() checks this at runtime so a sequence matching
-# no known pattern fails loudly instead of silently mis-splitting.
-LIGAND_PATTERNS = [
-    # (label, expected_elements, tail_ordinals)
-    ('LCA (original 95-seq cohort)',
-     ['O', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 3, 4, 7, 9, 19}),
-    ('LCA (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-    ('CDCA (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-    ('GLCA (new-ligand test batch, tail includes glycine conjugate)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'N', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}),
-    ('LCA3S (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'S', 'O', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-]
-
-
-def get_tail_ordinals(seq_id, got_elements):
-    """Looks up the tail-atom ordinal positions for a ligand's element order.
-
-    Args:
-        seq_id (str): Sequence ID, used only in the error message.
-        got_elements (list[str]): Heavy-atom element symbols for this
-            ligand, in topology order.
-
-    Returns:
-        set[int]: Ordinal positions (0-indexed) of the tail's heavy atoms.
-
-    Raises:
-        ValueError: `got_elements` doesn't match any pattern in
-            LIGAND_PATTERNS (a new ligand or a new Boltz-2 atom ordering).
-    """
-    for label, expected, tail_ordinals in LIGAND_PATTERNS:
-        if got_elements == expected:
-            return tail_ordinals
-    known = "\n".join(f"  {label}: {pat}" for label, pat, _ in LIGAND_PATTERNS)
-    raise ValueError(
-        f"[{seq_id}] Ligand heavy-atom element order doesn't match any known "
-        f"pattern (likely a new ligand, or a new Boltz-2 batch with yet "
-        f"another atom ordering -- derive its own pattern and add it to "
-        f"LIGAND_PATTERNS).\nGot: {got_elements}\nKnown patterns:\n{known}"
-    )
 
 HEAVY_CUT = 0.40   # nm (= 4.0 Å) — heavy-atom distance threshold
 R_DOM     = -0.70  # residues with R below this are "dominant" water-mediated
