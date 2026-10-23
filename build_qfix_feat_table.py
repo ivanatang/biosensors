@@ -92,9 +92,13 @@ def main():
     report(df, ct_type_cols, n_base, "contact_type")
 
     # ── rmsf: single-residue + Ca region summary ─────────────────────────────
-    rmsf_single = pd.read_csv("analysis/rmsf_single_residues_per_seq_500ns_qfix.csv") \
+    # The _all95 summaries, not the plain _qfix ones: those were built from
+    # seq_ids_qfix_remaining_89.txt and lack the 6 pilots, which left every
+    # rmsf and RMSD-to-ref column NaN for them, so the selector's variance
+    # filter dropped both families in every CV fold.
+    rmsf_single = pd.read_csv("analysis/rmsf_single_residues_per_seq_500ns_qfix_all95.csv") \
         .rename(columns={"Sequence": "seq_id"})
-    rmsf_ca = pd.read_csv("analysis/rmsf_ca_per_seq_summary_500ns_qfix.csv") \
+    rmsf_ca = pd.read_csv("analysis/rmsf_ca_per_seq_summary_500ns_qfix_all95.csv") \
         .rename(columns={"Sequence": "seq_id"})
     rmsf = rmsf_single[["seq_id"] + [c for c in rmsf_single.columns if c in rmsf_cols]].merge(
         rmsf_ca[["seq_id"] + [c for c in rmsf_ca.columns if c in rmsf_cols]],
@@ -106,7 +110,7 @@ def main():
     gl_cols = []
     for r in RMSD_REGIONS:
         gl_cols += [f"{r} RMSD mean (A)", f"{r} RMSD SD (A)", f"{r} drift100 (A)", f"{r} slope (A/ns)"]
-    gl = pd.read_csv("analysis/gate_latch_rmsd_to_ref_summary_500ns_qfix.csv")
+    gl = pd.read_csv("analysis/gate_latch_rmsd_to_ref_summary_500ns_qfix_all95.csv")
     gl = gl.rename(columns={"Sequence": "seq_id"})[["seq_id"] + gl_cols]
     df = df.merge(gl, left_on="name", right_on="seq_id", how="left").drop(columns=["seq_id"])
     report(df, gl_cols, n_base, "gate-latch RMSD-to-ref")
