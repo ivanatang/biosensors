@@ -1,0 +1,260 @@
+lca3s_0004_binder	Binder
+lca3s_0025_nb	False Positive
+lca3s_0084_binder	Binder
+lca3s_0092_nb	False Positive
+lca3s_0214_nb	False Positive
+lca3s_0265_binder	Binder
+lca3s_0266_binder	Binder
+lca3s_0592_binder	Binder
+lca3s_0594_binder	Binder
+lca3s_0595_binder	Binder
+lca3s_0598_nb	False Positive
+lca3s_0715_nb	False Positive
+lca3s_1046_binder	Binder
+lca3s_1254_binder	Binder
+lca3s_1255_binder	Binder
+lca3s_1256_binder	Binder
+lca3s_1328_binder	Binder
+lca3s_1330_binder	Binder
+lca3s_1375_binder	Binder
+lca3s_1384_binder	Binder
+lca3s_1388_binder	Binder
+lca3s_1391_binder	Binder
+lca3s_1392_binder	Binder
+lca3s_G0_nb	False Positive
+lca3s_seq26_binder	Binder
+lca3s_0088_nb	False Positive
+lca3s_0135_nb	False Positive
+lca3s_0334_nb	False Positive
+lca3s_0409_nb	False Positive
+lca3s_0445_nb	False Positive
+lca3s_0516_nb	False Positive
+lca3s_0645_nb	False Positive
+lca3s_0735_nb	False Positive
+lca3s_0973_nb	False Positive
+lca3s_1076_nb	False Positive
+lca3s_1117_nb	False Positive
+lca3s_1275_nb	False Positive
+lca3s_1331_nb	False Positive
+lca3s_1377_nb	False Positive
+lca3s_1394_nb	False Positive
+lca3s_nl0001_binder	Binder
+lca3s_nl0020_nb	False Positive
+lca3s_nl0024_nb	False Positive
+lca3s_nl0026_nb	False Positive
+lca3s_rs0004_binder	Binder
+lca3s_rs0007_binder	Binder
+lca3s_rs0011_binder	Binder
+lca3s_rs0012_binder	Binder
+lca3s_rs0013_binder	Binder
+lca3s_rs0014_binder	Binder
+lca3s_rs0015_binder	Binder
+lca3s_rs0017_binder	Binder
+lca3s_rs0052_nb	False Positive
+lca3s_rs0063_nb	False Positive
+lca3s_rs0100_nb	False Positive
+lca3s_rs0134_nb	False Positive
+lca3s_rs0144_nb	False Positive
+lca3s_rs0175_nb	False Positive
+lca3s_rs0177_nb	False Positive
+lca3s_rs0183_nb	False Positive
+lca3s_rs0185_nb	False Positive
+lca3s_rs0187_nb	False Positive
+lca3s_rs0189_nb	False Positive
+lca3s_rs0190_nb	False Positive
+lca3s_rs0192_nb	False Positive
+lca3s_rs0193_nb	False Positive
+lca3s_rs0202_nb	False Positive
+lca3s_rs0221_nb	False Positive
+lca3s_rs0494_nb	False Positive
+lca3s_rs0517_nb	False Positive
+lca3s_rs0525_nb	False Positive
+lca3s_rs0527_nb	False Positive
+lca3s_rs0528_nb	False Positive
+lca3s_rs0530_nb	False Positive
+lca3s_rs0539_nb	False Positive
+lca3s_rs0540_nb	False Positive
+lca3s_rs0545_nb	False Positive
+lca3s_rs0546_nb	False Positive
+lca3s_rs0558_nb	False Positive
+lca3s_rs0586_nb	False Positive
+lca3s_rs0589_nb	False Positive
+lca3s_rs0601_nb	False Positive
+lca3s_rs0620_nb	False Positive
+lca3s_rs0626_nb	False Positive
+lca3s_rs0650_nb	False Positive
+lca3s_rs0653_nb	False Positive
+lca3s_rs0656_nb	False Positive
+lca3s_rs0711_nb	False Positive
+lca3s_rs0715_nb	False Positive
+lca3s_rs0716_nb	False Positive
+lca3s_rs0717_nb	False Positive
+lca3s_rs0719_nb	False Positive
+lca3s_rs0720_nb	False Positive
+lca3s_rs0723_nb	False Positive
+lca3s_rs0728_nb	False Positive
+lca3s_rs0729_nb	False Positive
+lca3s_rs0735_nb	False Positive
+lca3s_rs0806_nb	False Positive
+lca3s_rs0890_nb	False Positive
+lca3s_rs0961_nb	False Positive
+lca3s_rs0964_nb	False Positive
+lca3s_rs0987_nb	False Positive
+lca3s_rs0990_nb	False Positive
+lca3s_rs1368_nb	False Positive
+lca3s_rs1369_nb	False Positive
+lca3s_rs1371_nb	False Positive
+lca3s_rs1372_nb	False Positive
+lca3s_rs1373_nb	False Positive
+lca3s_rs1386_nb	False Positive
+lca3s_rs1667_nb	False Positive
+lca3s_rs1693_nb	False Positive
+lca3s_rs1695_nb	False Positive
+lca3s_rs1706_nb	False Positive
+lca3s_rs1709_nb	False Positive
+lca3s_rs1713_nb	False Positive
+lca3s_rs1739_nb	False Positive
+lca3s_rs1741_nb	False Positive
+lca3s_rs1777_nb	False Positive
+lca3s_rs1783_nb	False Positive
+lca3s_rs1789_nb	False Positive
+lca3s_rs1812_nb	False Positive
+lca3s_rs1818_nb	False Positive
+lcam_0083_binder	Binder
+lcam_0085_binder	Binder
+lcam_0086_binder	Binder
+lcam_0092_nb	False Positive
+lcam_0214_nb	False Positive
+lcam_0264_nb	False Positive
+lcam_0266_binder	Binder
+lcam_0325_binder	Binder
+lcam_0592_binder	Binder
+lcam_0593_binder	Binder
+lcam_0594_binder	Binder
+lcam_0595_binder	Binder
+lcam_0599_nb	False Positive
+lcam_0655_nb	False Positive
+lcam_0742_nb	False Positive
+lcam_0847_nb	False Positive
+lcam_0973_binder	Binder
+lcam_1009_nb	False Positive
+lcam_1046_binder	Binder
+lcam_1047_binder	Binder
+lcam_1048_binder	Binder
+lcam_1254_binder	Binder
+lcam_1256_nb	False Positive
+lcam_1328_binder	Binder
+lcam_1329_binder	Binder
+lcam_1330_binder	Binder
+lcam_1375_binder	Binder
+lcam_1384_binder	Binder
+lcam_1386_binder	Binder
+lcam_1388_binder	Binder
+lcam_1391_binder	Binder
+lcam_1392_binder	Binder
+lcam_1491_nb	False Positive
+lcam_1554_nb	False Positive
+lcam_seq26_binder	Binder
+lcam_0025_nb	False Positive
+lcam_0328_nb	False Positive
+lcam_0553_nb	False Positive
+lcam_0684_nb	False Positive
+lcam_0739_binder	Binder
+lcam_0887_nb	False Positive
+lcam_0936_nb	False Positive
+lcam_0978_binder	Binder
+lcam_1076_nb	False Positive
+lcam_1331_nb	False Positive
+lcam_1377_nb	False Positive
+lcam_1381_nb	False Positive
+lcam_1475_nb	False Positive
+lcam_nl0001_nb	False Positive
+lcam_nl0016_nb	False Positive
+lcam_nl0018_nb	False Positive
+lcam_nl0025_nb	False Positive
+lcam_rs0001_binder	Binder
+lcam_rs0002_binder	Binder
+lcam_rs0003_binder	Binder
+lcam_rs0004_binder	Binder
+lcam_rs0005_binder	Binder
+lcam_rs0006_binder	Binder
+lcam_rs0007_binder	Binder
+lcam_rs0008_binder	Binder
+lcam_rs0009_binder	Binder
+lcam_rs0011_binder	Binder
+lcam_rs0012_binder	Binder
+lcam_rs0013_binder	Binder
+lcam_rs0014_binder	Binder
+lcam_rs0015_binder	Binder
+lcam_rs0016_binder	Binder
+lcam_rs0017_binder	Binder
+lcam_rs0018_binder	Binder
+lcam_rs0020_binder	Binder
+lcam_rs0021_binder	Binder
+lcam_rs0052_nb	False Positive
+lcam_rs0076_nb	False Positive
+lcam_rs0093_nb	False Positive
+lcam_rs0095_nb	False Positive
+lcam_rs0098_nb	False Positive
+lcam_rs0099_nb	False Positive
+lcam_rs0103_nb	False Positive
+lcam_rs0109_nb	False Positive
+lcam_rs0110_nb	False Positive
+lcam_rs0114_nb	False Positive
+lcam_rs0117_nb	False Positive
+lcam_rs0126_nb	False Positive
+lcam_rs0131_nb	False Positive
+lcam_rs0133_nb	False Positive
+lcam_rs0176_nb	False Positive
+lcam_rs0177_nb	False Positive
+lcam_rs0184_nb	False Positive
+lcam_rs0185_nb	False Positive
+lcam_rs0189_nb	False Positive
+lcam_rs0192_nb	False Positive
+lcam_rs0193_nb	False Positive
+lcam_rs0196_nb	False Positive
+lcam_rs0197_nb	False Positive
+lcam_rs0200_nb	False Positive
+lcam_rs0202_nb	False Positive
+lcam_rs0205_nb	False Positive
+lcam_rs0213_nb	False Positive
+lcam_rs0216_nb	False Positive
+lcam_rs0218_nb	False Positive
+lcam_rs0225_nb	False Positive
+lcam_rs0228_nb	False Positive
+lcam_rs0260_nb	False Positive
+lcam_rs0447_nb	False Positive
+lcam_rs0448_nb	False Positive
+lcam_rs0454_nb	False Positive
+lcam_rs0455_nb	False Positive
+lcam_rs0477_nb	False Positive
+lcam_rs0481_nb	False Positive
+lcam_rs0528_nb	False Positive
+lcam_rs0530_nb	False Positive
+lcam_rs0535_nb	False Positive
+lcam_rs0551_nb	False Positive
+lcam_rs0556_nb	False Positive
+lcam_rs0558_nb	False Positive
+lcam_rs0586_nb	False Positive
+lcam_rs0589_nb	False Positive
+lcam_rs0616_nb	False Positive
+lcam_rs0702_nb	False Positive
+lcam_rs0704_nb	False Positive
+lcam_rs0726_nb	False Positive
+lcam_rs1668_nb	False Positive
+lcam_rs1685_nb	False Positive
+lcam_rs1687_nb	False Positive
+lcam_rs1693_nb	False Positive
+lcam_rs1695_nb	False Positive
+lcam_rs1706_nb	False Positive
+lcam_rs1713_nb	False Positive
+lcam_rs1730_nb	False Positive
+lcam_rs1739_nb	False Positive
+lcam_rs1741_nb	False Positive
+lcam_rs1752_nb	False Positive
+lcam_rs1753_nb	False Positive
+lcam_rs1755_nb	False Positive
+lcam_rs1757_nb	False Positive
+lcam_rs1762_nb	False Positive
+lcam_rs1763_nb	False Positive
+lcam_rs1764_nb	False Positive

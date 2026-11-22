@@ -68,26 +68,47 @@ def parse_args() -> argparse.Namespace:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--arm-csv", default=os.path.join(REPO, "orig_data", "md_arm_set.csv"))
     p.add_argument("--out-dir", default=REPO)
+    p.add_argument("--pdb-dir", default=os.path.join("orig_data", "LCA_LCA3S"),
+                   help="Directory holding the Boltz-2 complexes the arm CSV "
+                        "names; only the basename of its pdb column is used, "
+                        "so a handoff-relative path rebases cleanly")
+    p.add_argument("--seq-out", default="seq_ids_ba.txt",
+                   help="seq_ids filename written into --out-dir")
+    p.add_argument("--meta-out", default="ba_arm_metadata.csv",
+                   help="Metadata filename written into --out-dir")
     return p.parse_args()
+
+
+# Design-name namespace -> prefix added to the short id. BA_PYR1 and POS
+# map to nothing so every arm already delivered keeps the seq_id, and so the
+# run directory, it has on scratch today.
+#
+# The later namespaces must be qualified or they collide: the 2026-11-20
+# roster holds both BA_PYR1_0004 and RS_PYR1_0004, which are different
+# designs, and five such short ids are shared. Stripping the namespace would
+# give them one seq_id, so they would share a run directory and merge into a
+# single feature row.
+NAMESPACE_SHORT = {"BA_PYR1": "", "POS": "", "RS_PYR1": "rs", "NL12_PYR1": "nl"}
 
 
 def design_short_id(sequence_id: str) -> str:
     """Converts a design name to the short id used in run names.
 
     Args:
-        sequence_id: Design name from md_arm_set.csv, e.g. "BA_PYR1_0004",
-            "POS_G0", or "POS_seq26".
+        sequence_id: Design name from an arm set CSV, e.g. "BA_PYR1_0004",
+            "POS_G0", "POS_seq26", "RS_PYR1_0004" or "NL12_PYR1_0024".
 
     Returns:
-        "0004", "G0", or "seq26" respectively.
+        "0004", "G0", "seq26", "rs0004" and "nl0024" respectively.
 
     Raises:
-        ValueError: The name matches neither the BA_PYR1_ nor POS_ pattern.
+        ValueError: The name carries no known design namespace.
     """
-    m = re.fullmatch(r"(?:BA_PYR1|POS)_(\w+)", sequence_id)
+    m = re.fullmatch(r"(BA_PYR1|POS|RS_PYR1|NL12_PYR1)_(\w+)", sequence_id)
     if not m:
         raise ValueError(f"Unrecognized sequence_id: {sequence_id}")
-    return m.group(1)
+    namespace, short = m.groups()
+    return NAMESPACE_SHORT[namespace] + short
 
 
 def main() -> None:
@@ -118,21 +139,21 @@ def main() -> None:
             "manifest_label": r["manifest_label"],
             "Sequence": r["protein_sequence"],
             "pocket_sequence": r["pocket_sequence"],
-            "pdb": os.path.join("orig_data", "LCA_LCA3S", os.path.basename(r["pdb"])),
+            "pdb": os.path.join(args.pdb_dir, os.path.basename(r["pdb"])),
         }
         meta.update({c: r[c] for c in QC_COLS + COFOLD_SCORES})
         meta_rows.append(meta)
 
-    with open(os.path.join(args.out_dir, "seq_ids_ba.txt"), "w") as f:
+    with open(os.path.join(args.out_dir, args.seq_out), "w") as f:
         f.write("\n".join(std_lines) + "\n")
-    with open(os.path.join(args.out_dir, "ba_arm_metadata.csv"), "w", newline="") as f:
+    with open(os.path.join(args.out_dir, args.meta_out), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(meta_rows[0]))
         w.writeheader()
         w.writerows(meta_rows)
 
     n_bind = sum(m["Label"] for m in meta_rows)
     print(f"{len(meta_rows)} arms ({n_bind} binder, {len(meta_rows) - n_bind} nonbinder) "
-          f"-> seq_ids_ba.txt, ba_arm_metadata.csv")
+          f"-> {args.seq_out}, {args.meta_out}")
 
 
 if __name__ == "__main__":
