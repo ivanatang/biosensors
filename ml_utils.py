@@ -33,6 +33,15 @@ POCKET_RESIDUES = [58, 59, 62, 83, 87, 88, 89, 92, 110, 115, 116, 117, 120, 122,
 RMSD_REGIONS = ["Gate", "Latch"]
 
 CORR_PRUNE_GROUPS = {"dw_pocket", "water_bridge"}
+
+# Orientation-aware, role-based water-bridge columns, added by
+# build_ba_feat_table.py --role_bridge_csv. Named by chemistry role and pocket
+# region rather than by atom name, so they carry over to a bile acid the model
+# was not trained on. They are NOT part of the 106-column schema the trained
+# LCA model expects, so they are opt-in: passing include_role_bridge=True is
+# only valid when the model is being retrained.
+ROLE_BRIDGE_COLS = ["rb_fullany", "rb_fullany_donor", "rb_d_latch", "rb_d_sc",
+                    "rb_d_site_nuc", "rb_d_site_tail"]
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 
 N_SPLITS = 7
@@ -48,12 +57,20 @@ SCORING = {
 }
 
 
-def build_feature_group_cols():
+def build_feature_group_cols(include_role_bridge: bool = False):
     """Builds the 8-family feature-group column layout.
 
     Mirrors ML_classification.ipynb's FEATURE_GROUP_COLS. Valid for any
     duration, since build_feat_table.py reproduces this exact column
     naming for every window.
+
+    Args:
+        include_role_bridge: Adds the orientation-aware role_bridge family as a
+            ninth group. Off by default because those columns are absent from
+            every table built for the trained model, so requesting them there
+            raises a KeyError. Its own group, rather than folded into
+            water_bridge, so GroupAwareSelector cannot drop it in favour of the
+            correlated legacy triple-bridge columns.
 
     Returns:
         dict: Maps group name to its list of column names.
@@ -71,7 +88,7 @@ def build_feature_group_cols():
         for letter in ("D", "W"):
             ct_cols.append(f"delta_{letter}_{r}")
 
-    return {
+    groups = {
         "dw_pocket":        dw_cols,
         "contact_type":     ["mean_n_neg_charged", "std_n_neg_charged", "occ_n_neg_charged_gt0"],
         "rmsf":             ["Y23 RMSF (A)", "R79 RMSF (A)", "I110 RMSF (A)", "G163 RMSF (A)",
@@ -88,6 +105,9 @@ def build_feature_group_cols():
                               "mean_n_triple_bridge_waters", "co_occurrence_occupancy",
                               "mean_run_duration_ns"],
     }
+    if include_role_bridge:
+        groups["role_bridge"] = list(ROLE_BRIDGE_COLS)
+    return groups
 
 
 def load_feat_table(path, sheet_name):

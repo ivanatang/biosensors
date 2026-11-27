@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Computes role-based, ligand-agnostic gate-latch features from the explorer caches.
+
+Test implementation. It does not touch
+water_analysis/LCA_LCA3S_compare/bridge_atom_analysis.py or its outputs.
+
+Every feature is phrased as a route between the protein and whichever ligand
+atoms can do the chemistry, taken from build_role_map.py, rather than as a
+named atom. Nothing here mentions O1B, a sulfate or a 3-hydroxyl, so a new bile
+acid needs only its SDF, not a code change.
+
+Routes scored per frame, for the gate (Pro88 backbone O) and the latch
+(Arg116 and residue 117 backbone N, and the Arg116 side chain separately):
+
+    direct      ligand polar atom H-bonded straight to the protein atom
+    water       ligand polar atom and the protein atom H-bonded to one water
+    engaged     either route, so "the ligand reaches this partner at all"
+    full        one water H-bonded to the ligand, the gate and the latch
+
+Each route is also split by whether the ligand group taking it can donate a
+hydrogen. That is the mechanism behind the LCA / LCA-3-S difference: an
+acceptor-only group leaves a bound water with no hydrogen for the latch.
+
+Routes are scored for whichever polar group actually occupies the gate-latch
+site, with no restriction to the head group. A ligand can sit flipped, tail
+carboxylate toward the gate and latch, and that is a predicted binding
+orientation rather than a bad pose, so the carboxylate forms the bridge on the
+same terms as a 3-hydroxyl or a sulfate. No distance test is needed to require
+the group be "at the top" of the pocket: a water H-bonded to the ligand and to
+both the gate and the latch already forces that geometry. The "_nuc" and
+"_tail" copies record which end did it, and orient_tail says which end faces
+the site, so orientation stays visible instead of being assumed.
+
+H-bonds use 3.5 A and 30 degrees either direction, matching
+bridge_atom_analysis.py, so the outputs are directly comparable.
+
+Usage:
+    python role_features.py --cache DIR --map role_map.json --out DIR --nproc 8
+"""
+import argparse
+import glob
+import json
+import os
+import warnings
+from multiprocessing import Pool
+
+import MDAnalysis as mda
+import numpy as np
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+CUT, ANGLE = 3.5, 30.0
+DONORS = {"hydroxyl", "amide_N"}          # roles that can donate a hydrogen
+ACCEPTORS = {"hydroxyl", "anionic", "ester", "amide_N"}
+
+
+def hbond(x: np.ndarray, d: int, a: int, hs: list) -> bool:
+    """Tests a donor-H...acceptor H-bond in one frame.
+
+    Args:
+        x: Positions of all atoms.
+        d: Donor heavy-atom index.
+        a: Acceptor heavy-atom index.
+        hs: Indices of the hydrogens on the donor.
+
+    Returns:
+        True if any hydrogen gives a distance under 3.5 A and an angle under 30 degrees.
+    """
+    v = x[a] - x[d]
+    r = float(np.linalg.norm(v))
+    if r > CUT or not hs:
+        return False
+    u = x[hs] - x[d]
+    c = (u @ v) / (np.linalg.norm(u, axis=1) * r)
+    return bool((np.degrees(np.arccos(np.clip(c, -1, 1))) <= ANGLE).any())
+
+
+def arm(job: tuple) -> pd.DataFrame:
+    """Scores every frame of one arm.
+
+    Args:
+        job: (cache directory, arm key, ligand key, role map dict).
+
+    Returns:
+        Per-frame DataFrame of route occupancies.
+    """
+    cache, key, lig, rmap = job
+    u = mda.Universe(f"{cache}/{key}.pdb", f"{cache}/{key}.xtc")
+    heavy = u.select_atoms("resname LIG and not name H*")
+    roles = rmap["ligands"][lig]["by_ordinal"]
+    assert len(roles) == len(heavy), f"{key}: role map has {len(roles)} atoms, trajectory has {len(heavy)}"
+    for o, a in enumerate(heavy):
+        assert roles[str(o)]["element"] == a.name[0], f"{key}: element mismatch at ordinal {o}"
+
+    # Ligand polar atoms, with their hydrogens located once by distance in frame 0.
+    u.trajectory[0]
+    lig_h = u.select_atoms("resname LIG and name H*")
+    pol = []
+    for o, a in enumerate(heavy):
+        r = roles[str(o)]
+        if r["role"] not in ACCEPTORS:
+            continue
+        d = np.linalg.norm(lig_h.positions - a.position, axis=1)
+        pol.append(dict(i=a.index, hs=list(lig_h[d < 1.25].indices), donor=r["role"] in DONORS,
+                        group=r["group"], region=r["region"], position=r["position"]))
+
+    p88 = u.select_atoms("protein and resid 88 and name O")[0].index
+    r116 = u.select_atoms("protein and resid 116 and name N")[0].index
+    latch_bb, latch_sc = [], []
+    for resid in (116, 117):
+        n = u.select_atoms(f"protein and resid {resid} and name N")[0]
+        h = u.select_atoms(f"protein and resid {resid} and name H HN H1")
+        latch_bb.append((n.index, list(h.indices)))
+    for nm in ("NE", "NH1", "NH2"):
+        g = u.select_atoms(f"protein and resid 116 and name {nm}")
+        for a in g:
+            hs = u.select_atoms(f"protein and resid 116 and name HE HH11 HH12 HH21 HH22")
+            d = np.linalg.norm(hs.positions - a.position, axis=1)
+            latch_sc.append((a.index, list(hs[d < 1.25].indices)))
+    # Every polar atom of the gate and latch, not just the canonical pair. The Glu114
+    # carbonyl carries a large share of LCA bridges, so restricting to Pro88 O and the
+    # backbone N of 116/117 undercounts the route.
+    gate_pol = [(a.index, []) for a in u.select_atoms("protein and resid 84-90 and (name N* or name O*)")]
+    latch_pol = [(a.index, []) for a in u.select_atoms("protein and resid 114-118 and (name N* or name O*)")]
+    for grp in (gate_pol, latch_pol):
+        for n, (i, _) in enumerate(grp):
+            hs = u.select_atoms(f"protein and (name H*) and around 1.25 index {i}")
+            grp[n] = (i, list(hs.indices))
+    wo = u.select_atoms("resname SOL and name OW")
+
+    rows = []
+    for ts in u.trajectory:
+        x = ts.positions
+        rec = dict(frame=ts.frame, t_ns=ts.time / 1000)
+        # which ligand groups reach the gate / latch, and by which route
+        hit = {k: set() for k in ("d_gate", "d_latch", "d_sc", "w_gate", "w_latch", "full",
+                                  "wany_gate", "wany_latch", "fullany")}
+        for q in pol:
+            i, hs = q["i"], q["hs"]
+            if hbond(x, i, p88, hs) or hbond(x, p88, i, []):
+                hit["d_gate"].add(q["group"])
+            for n, nh in latch_bb:
+                if hbond(x, n, i, nh) or hbond(x, i, n, hs):
+                    hit["d_latch"].add(q["group"])
+            for n, nh in latch_sc:
+                if hbond(x, n, i, nh) or hbond(x, i, n, hs):
+                    hit["d_sc"].add(q["group"])
+        # water-mediated routes: one water H-bonded to a ligand polar atom and to the partner
+        for w in wo:
+            o, whs = w.index, [w.index + 1, w.index + 2]
+            to_gate = hbond(x, o, p88, whs)
+            to_latch = any(hbond(x, n, o, nh) or hbond(x, o, n, whs) for n, nh in latch_bb)
+            any_gate = to_gate or any(hbond(x, o, i, whs) or hbond(x, i, o, hh) for i, hh in gate_pol)
+            any_latch = to_latch or any(hbond(x, o, i, whs) or hbond(x, i, o, hh) for i, hh in latch_pol)
+            if not (any_gate or any_latch):
+                continue
+            for q in pol:
+                if hbond(x, o, q["i"], whs) or (q["donor"] and hbond(x, q["i"], o, q["hs"])):
+                    if to_gate:
+                        hit["w_gate"].add(q["group"])
+                    if to_latch:
+                        hit["w_latch"].add(q["group"])
+                    if to_gate and to_latch:
+                        hit["full"].add(q["group"])
+                    if any_gate:
+                        hit["wany_gate"].add(q["group"])
+                    if any_latch:
+                        hit["wany_latch"].add(q["group"])
+                    if any_gate and any_latch:
+                        hit["fullany"].add(q["group"])
+        don = {q["group"]: q["donor"] for q in pol}
+        nuc = {q["group"]: q["region"] == "nucleus" for q in pol}
+        for k, v in hit.items():
+            rec[k] = int(bool(v))
+            rec[k + "_nuc"] = int(any(nuc[g] for g in v))
+            rec[k + "_tail"] = int(any(not nuc[g] for g in v))
+            rec[k + "_donor"] = int(any(don[g] for g in v))
+        # Which end of the ligand faces the gate-latch site. The midpoint of Pro88 O and
+        # Arg116 N is the site centre used throughout this project, so the nearer region
+        # names the pose: orient_tail is the flipped orientation.
+        mid = (x[p88] + x[r116]) / 2
+        for nm, reg in (("nuc", "nucleus"), ("tail", "tail")):
+            d = [float(np.linalg.norm(x[q["i"]] - mid)) for q in pol if (q["region"] == "nucleus") == (reg == "nucleus")]
+            rec["d_site_" + nm] = min(d) if d else np.nan
+        rec["orient_tail"] = int(rec["d_site_tail"] < rec["d_site_nuc"]) \
+            if np.isfinite([rec["d_site_tail"], rec["d_site_nuc"]]).all() else 0
+        rec["engaged_latch"] = int(bool(hit["d_latch"] | hit["w_latch"]))
+        rec["engaged_gate"] = int(bool(hit["d_gate"] | hit["w_gate"]))
+        rec["n_groups_latch"] = len(hit["d_latch"] | hit["w_latch"])
+        rows.append(rec)
+    out = pd.DataFrame(rows)
+    out.insert(0, "key", key)
+    return out
+
+
+def main():
+    """Scores every arm in the cache and writes one table per arm plus a summary."""
+    p = argparse.ArgumentParser()
+    p.add_argument("--cache", required=True)
+    p.add_argument("--map", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--nproc", type=int, default=4)
+    a = p.parse_args()
+    rmap = json.load(open(a.map))
+    keys = sorted(os.path.basename(f)[:-4] for f in glob.glob(f"{a.cache}/*.xtc"))
+    jobs = [(a.cache, k, "LCA3S" if k.startswith("lca3s") else "LCAM", rmap) for k in keys]
+    os.makedirs(a.out, exist_ok=True)
+    with Pool(a.nproc) as pool:
+        tabs = list(pool.imap_unordered(arm, jobs))
+    summ = []
+    for t in tabs:
+        t.to_csv(f"{a.out}/{t.key.iloc[0]}_role.csv.gz", index=False)
+        summ.append(dict(key=t.key.iloc[0], **t.drop(columns=["key", "frame", "t_ns"]).mean().to_dict()))
+    pd.DataFrame(summ).sort_values("key").to_csv(f"{a.out}/role_features_per_arm.csv", index=False)
+    print(len(tabs), "arms ->", a.out)
+
+
+if __name__ == "__main__":
+    main()

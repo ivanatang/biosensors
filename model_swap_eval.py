@@ -40,11 +40,6 @@ from seq_utils import sequence_similarity_groups
 POCKET_RESIDUES = [58, 59, 62, 83, 87, 88, 89, 92, 110, 115, 116, 117, 120, 122, 159, 160, 163, 164]
 RMSD_REGIONS = ["Gate", "Latch"]
 
-FLIPPED_LIGAND_NAMES = [
-    "pair_3064_binder", "bind_033_binder", "bind_109_binder",
-    "pair_1708_low_pkt", "nonb_012_nb", "nonb_020_nb", "nonb_055_nb",
-]
-
 SEQ_SOURCE = "ngs_observed"   # "all" | "ngs_observed" -- matches ML_classification.ipynb cell 1
 MD_GROUP_SUFFIX = {
     "binder":              "_binder",
@@ -193,8 +188,14 @@ def load_baseline_df():
         tuple: (df, feature_group_cols) — the merged DataFrame and the
         group -> columns mapping used to build the CV pipeline.
     """
+    # A seven-name FLIPPED_LIGAND_NAMES filter used to sit here, dropping arms whose
+    # Boltz-predicted pose put the tail carboxylate at the top of the pocket. It was
+    # removed 2026-11-27 for two independent reasons. First, a flipped pose is a valid
+    # predicted binding orientation rather than a QC failure. Second, it never removed
+    # anything: six of the seven had no MD run at all, so no trajectory-derived feature
+    # table ever contained them, and the cohort measured 95 sequences with and without
+    # the filter. The print below used to claim seven exclusions that did not happen.
     df = pd.read_excel("feat_table_500ns.xlsx", sheet_name="all_feats_500ns")
-    df = df[~df["name"].isin(FLIPPED_LIGAND_NAMES)].reset_index(drop=True)
     n_base = len(df)
 
     mcg = pd.read_csv("md_candidate_guide.csv")
@@ -265,8 +266,7 @@ def load_baseline_df():
         "water_bridge":     wb_cols,
     }
 
-    print(f"Baseline cohort: {n_base} sequences (SEQ_SOURCE={SEQ_SOURCE!r}, "
-          f"{len(FLIPPED_LIGAND_NAMES)} flipped-ligand QC exclusions removed)")
+    print(f"Baseline cohort: {n_base} sequences (SEQ_SOURCE={SEQ_SOURCE!r})")
     return df, feature_group_cols
 
 

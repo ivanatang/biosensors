@@ -7,10 +7,16 @@ to these arms without retraining or remapping. Mirrors
 build_qfix_feat_table.py's joins; only the sequence set and the source paths
 differ.
 
-Deliberately adds no new feature columns. The sulfate salt bridge and the
-conserved-water-site occupancy proposed for this set would both be informative
-here, but either one breaks schema compatibility with the trained model, so
-they belong to a retraining step rather than this table.
+Deliberately adds no new feature columns by default. The sulfate salt bridge and
+the conserved-water-site occupancy proposed for this set would both be
+informative here, but either one breaks schema compatibility with the trained
+model, so they belong to a retraining step rather than this table.
+
+--role_bridge_csv is that retraining step, made explicit. It appends the six
+orientation-aware role_bridge columns and, because they are by construction
+absent from the trained model's schema, refuses to run with --schema_ref still
+set. The resulting table is for retraining only and cannot be fed to the
+existing model.
 
 Arm metadata (true label, ligand, protein sequence, binding mode, and the
 co-folding scores) is joined alongside the features but kept out of
@@ -43,6 +49,7 @@ import pandas as pd
 import yaml
 
 from make_ba_seq_ids import design_short_id
+from ml_utils import ROLE_BRIDGE_COLS
 
 POCKET_RESIDUES = [58, 59, 62, 83, 87, 88, 89, 92, 110, 115, 116, 117, 120, 122, 159, 160, 163, 164]
 RMSD_REGIONS = ["Gate", "Latch"]
@@ -57,6 +64,11 @@ LIGAND_FOR_PREFIX = {"lcam": "LCAM", "lca3s": "LCA3S"}
 
 # Carried through for the co-folding baseline and the binding-mode sensitivity
 # analysis. Not features: see the module docstring.
+# Cohort suffix on a seq_id (lcam_1392_binder -> lcam_1392). The suffix records which
+# directory an arm was simulated under, so it goes stale when an arm is relabelled and
+# must never be used to join anything label-dependent. Joins use the bare arm instead.
+ARM_SUFFIX = r"_(binder|nb|low_pkt|fail_gate)$"
+
 META_COLS = [
     "plddt_ligand", "plddt_pocket", "geometry_score", "iptm", "ligand_iptm",
     "binary_confidence_score", "binary_iptm", "binary_ligand_iptm",
@@ -90,6 +102,18 @@ def parse_args():
     p.add_argument("--schema_ref", default="qfix_500ns_feat_table.csv",
                    help="LCA table whose feature columns this one must match. "
                         "Set to '' to skip the check.")
+    p.add_argument("--arm_csv_update", action="append", default=None,
+                   help="Later md_arm_set roster whose labels supersede --arm_csv, "
+                        "e.g. orig_data/md_arm_set_20261120.csv. Repeatable, applied "
+                        "in order. Writes the Label_corr column that "
+                        "ba_retrain_eval.py --label_col Label_corr trains on. Arms "
+                        "absent from every update keep their original label.")
+    p.add_argument("--role_bridge_csv", default=None,
+                   help="role_features.py per-arm output. Appends the six "
+                        "orientation-aware role_bridge features, keyed by arm "
+                        "(lcam_1392), for RETRAINING ONLY: the result no longer "
+                        "matches the trained model's schema, so --schema_ref "
+                        "must be set to '' as well.")
     return p.parse_args()
 
 
@@ -105,6 +129,38 @@ def report(df, cols, n_base, label):
     matched = df[cols[0]].notna().sum()
     flag = "" if matched == n_base else "   <-- INCOMPLETE"
     print(f"  + {label:<24}: {matched}/{n_base} matched{flag}")
+
+
+def arm_key(names: pd.Series) -> pd.Series:
+    """Strips the cohort suffix from seq_ids to get the bare arm key.
+
+    Args:
+        names: seq_ids such as "lcam_1392_binder".
+
+    Returns:
+        The arm keys, such as "lcam_1392".
+    """
+    return names.str.replace(ARM_SUFFIX, "", regex=True)
+
+
+def label_updates(arm_csv: str) -> pd.DataFrame:
+    """Reads one roster's labels, keyed by arm rather than by seq_id.
+
+    Keyed by ligand and design so the join survives a relabelling: an arm that
+    moved from binder to nonbinder keeps its original directory suffix, so
+    joining on seq_id would silently miss exactly the arms whose label changed.
+
+    Args:
+        arm_csv: Path to an md_arm_set roster.
+
+    Returns:
+        DataFrame of arm key and that roster's label.
+    """
+    m = pd.read_csv(arm_csv)
+    return pd.DataFrame({
+        "_arm": m["ligand"].str.lower() + "_" + m["sequence_id"].map(design_short_id),
+        "_lab": m["binds_this_ligand"].astype(int),
+    }).dropna(subset=["_arm"]).drop_duplicates("_arm")
 
 
 def arm_metadata(arm_csv):
@@ -266,6 +322,51 @@ def main():
         print(f"\nWARNING: {len(disagree)} arm(s) where seq_ids_ba.txt and "
               f"md_arm_set.csv disagree on the label:")
         print(disagree[["name", "Group", "true_label"]].to_string(index=False))
+
+    # ── Corrected labels ─────────────────────────────────────────────────────
+    df["Label_corr"] = df["Label"]
+    if args.arm_csv_update:
+        df["_arm"] = arm_key(df["name"])
+        for f in args.arm_csv_update:
+            upd = label_updates(f)
+            df = df.merge(upd, on="_arm", how="left")
+            hit = df["_lab"].notna()
+            flip = hit & (df["_lab"] != df["Label_corr"])
+            df.loc[hit, "Label_corr"] = df.loc[hit, "_lab"].astype(int)
+            print(f"  + {'labels from ' + os.path.basename(f):<24}: {int(hit.sum())}/{n_base} "
+                  f"matched, {int(flip.sum())} label(s) changed")
+            if flip.any():
+                print(df.loc[flip, ["name", "Label", "Label_corr"]].to_string(index=False))
+            df = df.drop(columns=["_lab"])
+        df = df.drop(columns=["_arm"])
+    n_corr = int((df["Label_corr"] != df["Label"]).sum())
+    print(f"  Label_corr differs from Label on {n_corr} arm(s); base rate "
+          f"{df['Label'].mean():.3f} -> {df['Label_corr'].mean():.3f}")
+
+    # ── Orientation-aware role-based water bridge (opt-in, retrain only) ─────
+    if args.role_bridge_csv:
+        if args.schema_ref:
+            raise SystemExit(
+                "\n--role_bridge_csv adds columns the trained model has never seen, so it "
+                "cannot be combined with --schema_ref. Pass --schema_ref '' to confirm this "
+                "table is for retraining only.")
+        src = {c[len("rb_"):]: c for c in ROLE_BRIDGE_COLS}
+        rb = pd.read_csv(args.role_bridge_csv)
+        miss = [k for k in src if k not in rb.columns]
+        if miss:
+            raise SystemExit(f"\n{args.role_bridge_csv} is missing column(s): {miss}")
+        rb = rb[["key"] + list(src)].rename(columns=src)
+        # The feature table is keyed by seq_id (lcam_1392_binder); the role tables are
+        # keyed by arm (lcam_1392). The suffix encodes the cohort, not the arm.
+        df["_arm"] = arm_key(df["name"])
+        df = df.merge(rb, left_on="_arm", right_on="key", how="left").drop(columns=["key", "_arm"])
+        feature_cols = feature_cols + list(ROLE_BRIDGE_COLS)
+        report(df, list(ROLE_BRIDGE_COLS), n_base, "role-based water bridge (orientation aware)")
+        n_gap = int(df[list(ROLE_BRIDGE_COLS)].isna().any(axis=1).sum())
+        if n_gap:
+            # Unlike the legacy bridge columns, a gap here means the arm was never scored,
+            # not that the bridge never formed, so it must not be filled with zero.
+            print(f"      WARNING: {n_gap} arm(s) have no role_bridge values and will be NaN")
 
     print(f"\nFinal BA table: {df.shape[0]} arms x {df.shape[1]} columns")
     print(f"Feature columns: {len(feature_cols)}")
