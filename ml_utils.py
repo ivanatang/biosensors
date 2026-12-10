@@ -287,26 +287,35 @@ def grouped_permutation_test(estimator, X, y, groups, cv, scoring="balanced_accu
     return observed, perm_scores, pval
 
 
-def make_pipeline(feature_group_cols, feature_cols):
-    """Builds the scale -> GroupAwareSelector -> RandomForest pipeline.
+def make_pipeline(feature_group_cols, feature_cols, clf=None):
+    """Builds the scale -> GroupAwareSelector -> classifier pipeline.
 
     Args:
         feature_group_cols (dict): Maps group name to its column names
             (see build_feature_group_cols).
         feature_cols (list[str]): Flat, ordered list of all feature
             columns; used to translate `feature_group_cols` into indices.
+        clf: Unfitted classifier for the final step. None builds the
+            standard 500-tree balanced random forest, so the five callers
+            that predate classifier swapping behave exactly as before.
 
     Returns:
         sklearn.pipeline.Pipeline: Unfitted pipeline.
     """
     col_index = {c: i for i, c in enumerate(feature_cols)}
     feature_groups = {g: [col_index[c] for c in cols] for g, cols in feature_group_cols.items()}
+    if clf is None:
+        clf = RandomForestClassifier(n_estimators=500, max_features="sqrt",
+                                      class_weight="balanced", random_state=RANDOM_STATE)
     return Pipeline([
         ("scale",  MinMaxScaler()),
         ("select", GroupAwareSelector(groups=feature_groups, corr_prune_groups=CORR_PRUNE_GROUPS,
                                        k_per_group=K_PER_GROUP)),
-        ("rf",     RandomForestClassifier(n_estimators=500, max_features="sqrt",
-                                           class_weight="balanced", random_state=RANDOM_STATE)),
+        # The step name stays "rf" whatever the classifier is, because
+        # qfix_shap_summary.py, qfix_ml_performance_plots.py,
+        # ba_feature_importance_compare.py and ML_classification.ipynb all
+        # reach into the fitted pipeline via named_steps["rf"].
+        ("rf",     clf),
     ])
 
 
