@@ -53,6 +53,9 @@ START_NS="${START_NS:-40}"
 END_NS="${END_NS:-500}"
 LIGAND_REGION="${LIGAND_REGION:-whole}"
 SUFFIX="${SUFFIX:-}"
+# Separates two arm sets that share a run directory and window; see
+# contact_type_analysis.py's --cohort. Empty keeps the original paths.
+COHORT="${COHORT:-}"
 
 echo "──────────────────────────────────────────"
 echo "Job ID     : ${SLURM_JOB_ID}"
@@ -60,6 +63,7 @@ echo "Seq ID     : ${SEQ_ID}"
 echo "Window     : ${START_NS}–${END_NS} ns"
 echo "Region     : ${LIGAND_REGION}"
 echo "Suffix     : '${SUFFIX}'"
+echo "Cohort     : '${COHORT}'"
 echo "Node       : $(hostname)"
 echo "Start time : $(date)"
 echo "──────────────────────────────────────────"
@@ -77,6 +81,7 @@ python "${PYTHON_SCRIPT}" "${SEQ_ID}"    \
     --start-ns "${START_NS}"             \
     --end-ns   "${END_NS}"               \
     --ligand-region "${LIGAND_REGION}"   \
-    --suffix "${SUFFIX}" "${FEAT_ARGS[@]}"
+    --suffix "${SUFFIX}"                 \
+    --cohort "${COHORT}" "${FEAT_ARGS[@]}"
 
 echo "Finished at: $(date)"

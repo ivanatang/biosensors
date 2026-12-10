@@ -232,7 +232,13 @@ def main():
     # ── contact_type ─────────────────────────────────────────────────────────
     # Lives under the BA scratch base, not the repo: contact_type_analysis.py
     # resolves input and output from the same --config base.
-    ct = pd.read_csv(os.path.join(base, f"contact_features_all_{TAG}_qfix.csv"))[["seq_id"] + ct_type_cols]
+    # Unlike the other six families the contact filename carried no cohort
+    # label, so a second arm set run against the same paths.base overwrote the
+    # first cohort's table in place. agg_contact_feats.py --cohort now appends
+    # one; the default empty cohort still reads the original filename.
+    ct_cohort = f"_{cohort}" if cohort and cohort != DEFAULT_COHORT else ""
+    ct = pd.read_csv(os.path.join(
+        base, f"contact_features_all_{TAG}_qfix{ct_cohort}.csv"))[["seq_id"] + ct_type_cols]
     df = df.merge(ct, left_on="name", right_on="seq_id", how="left").drop(columns=["seq_id"])
     report(df, ct_type_cols, n_base, "contact_type")
 

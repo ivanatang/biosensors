@@ -49,10 +49,16 @@ failed=0
 
 while read -r SEQ_ID _rest || [[ -n "${SEQ_ID}" ]]; do
     [[ -z "${SEQ_ID}" || "${SEQ_ID}" == \#* ]] && continue
+    # An explicit --export=VAR=val list REPLACES the job environment rather
+    # than adding to it, so FEAT_CONFIG has to be named here or the worker
+    # never sees it and contact_type_analysis.py silently falls back to the
+    # LCA archive base (this happened: the BA pilot's ct_ jobs all died on a
+    # missing medoid_PL.pdb under /pl/active/shirts_archive). The other
+    # families' drivers pass arguments positionally and inherit instead.
     sbatch_out=$(sbatch --job-name="ct_${SEQ_ID}" \
                         --output="${BASE}/output_ct_${SEQ_ID}_%j.out" \
                         --error="${BASE}/error_ct_${SEQ_ID}_%j.err" \
-                        --export=SEQ_ID="${SEQ_ID}",START_NS="${START_NS}",END_NS="${END_NS}",LIGAND_REGION="${LIGAND_REGION}",SUFFIX="${SUFFIX}" \
+                        --export=SEQ_ID="${SEQ_ID}",START_NS="${START_NS}",END_NS="${END_NS}",LIGAND_REGION="${LIGAND_REGION}",SUFFIX="${SUFFIX}",FEAT_CONFIG="${FEAT_CONFIG:-}",COHORT="${COHORT:-}" \
                         "${WORKER}" 2>&1)
     if [[ $? -ne 0 ]]; then
         echo "SUBMIT FAILED: ${SEQ_ID}  -- $sbatch_out"

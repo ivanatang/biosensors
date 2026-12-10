@@ -10,8 +10,12 @@ Usage:
 """
 
 import os
+import sys
 import argparse
 import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import feature_paths
 
 # ─────────────────────────────────────────────
 # PATHS — mirror contact_type_analysis.py
@@ -41,13 +45,30 @@ parser.add_argument('--suffix', default='',
                          "sequences (default: '', the standard directory). Also "
                          "appended to this script's own output filename so a _qfix "
                          "run never overwrites the standard one.")
+parser.add_argument('--cohort', default='',
+                    help="Cohort label the per-sequence contact_type_analysis.py "
+                         "runs were given, e.g. 'ba280'. Appended to both the "
+                         "results directory read from and this script's output "
+                         "filename, so two arm sets sharing a run directory and "
+                         "window never overwrite each other (default: '', the "
+                         "original unlabelled names).")
+feature_paths.add_base_args(parser)
 args = parser.parse_args()
 seq_ids_file = args.seq_list
 
+# --base/--config point this at another cohort. contact_type_analysis.py
+# resolves its output tree the same way, so for the BA set (where --config
+# sends output to the BA scratch base rather than this repo directory) the
+# aggregator reads from exactly where the per-arm jobs wrote.
+_, out_dir, _ = feature_paths.resolve_bases(args, out_dir, out_dir, None)
+
 TAG         = f"{int(args.start_ns)}_{int(args.end_ns)}ns"
 REGION_TAG  = "" if args.ligand_region == "whole" else f"_{args.ligand_region}"
-results_dir = os.path.join(out_dir, f"contact_type_results_{TAG}{REGION_TAG}{args.suffix}")
-out_path    = os.path.join(out_dir, f"contact_features_all_{TAG}{REGION_TAG}{args.suffix}.csv")
+# Must match contact_type_analysis.py's COHORT_TAG exactly, or the aggregator
+# reads an empty directory and reports every sequence as missing.
+COHORT_TAG  = f"_{args.cohort}" if args.cohort else ""
+results_dir = os.path.join(out_dir, f"contact_type_results_{TAG}{REGION_TAG}{args.suffix}{COHORT_TAG}")
+out_path    = os.path.join(out_dir, f"contact_features_all_{TAG}{REGION_TAG}{args.suffix}{COHORT_TAG}.csv")
 os.makedirs(out_dir, exist_ok=True)
 
 print(f"Window      : {args.start_ns:.0f}-{args.end_ns:.0f} ns  (tag: {TAG})")
