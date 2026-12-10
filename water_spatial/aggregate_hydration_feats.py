@@ -28,6 +28,9 @@ import sys
 import argparse
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import agg_output_guard
 from scipy.stats import linregress
 
 # ── Configurable paths ────────────────────────────────────────────────────────
@@ -153,9 +156,15 @@ def main():
     parser.add_argument("--structure-guide",
                         default="/projects/ivta1597/biosensors/md_candidate_guide.csv",
                         help="Path to md_candidate_guide.csv (default: %(default)s)")
+    agg_output_guard.add_cohort_arg(parser)
     args = parser.parse_args()
     if args.output is None:
-        args.output = f"water_density_feats{args.suffix}.csv"
+        # The old default carried neither the cohort nor the reference
+        # region, so a second sequence set (or the other region) silently
+        # landed on the first one's file. Both are in the name now; an
+        # explicit --output still wins.
+        args.output = (f"water_density_feats{agg_output_guard.cohort_tag(args)}"
+                       f"_{args.reference_region}{args.suffix}.csv")
 
     if not os.path.exists(args.seq_list):
         print(f"ERROR: seq list not found: {args.seq_list}")
@@ -236,6 +245,7 @@ def main():
                       f"{col}_drift{pct}", f"{col}_slope", f"{col}_slope_per_ns"]
     col_order.append("n_frames")
     feat_df = feat_df[col_order]
+    agg_output_guard.guard_overwrite(args.output, feat_df["seq_id"], args.force)
     feat_df.to_csv(args.output, index=False)
 
     print(f"\nFeatures written to: {args.output}")
