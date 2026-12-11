@@ -40,8 +40,23 @@ CORR_PRUNE_GROUPS = {"dw_pocket", "water_bridge"}
 # was not trained on. They are NOT part of the 106-column schema the trained
 # LCA model expects, so they are opt-in: passing include_role_bridge=True is
 # only valid when the model is being retrained.
-ROLE_BRIDGE_COLS = ["rb_fullany", "rb_fullany_donor", "rb_d_latch", "rb_d_sc",
-                    "rb_d_site_nuc", "rb_d_site_tail"]
+#
+# Three of the original six, chosen by the 20-seed ablation and subset sweep on
+# the 280-arm cohort (analysis/ML/rb_ablation_280, analysis/ML/rb_subsets_280):
+# rb_d_site_tail carried the effect on its own, rb_d_latch was the best single
+# column for LCA ranking, and rb_d_site_nuc was the only other with positive
+# marginal value. The three dropped (rb_fullany, rb_fullany_donor, rb_d_sc) were
+# negative or zero on every metric that moved, and keeping them cost LCA-3-S a
+# reproducible -0.005 AUC that the trimmed set does not (-0.0008, p = 0.52).
+# rb_fullany_donor is additionally a zero-variance column for LCA-3-S: its
+# 3-sulfate is acceptor-only, so the donor-mediated route cannot exist.
+ROLE_BRIDGE_COLS = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc"]
+
+# Every column the role-feature CSV can supply, which is what
+# build_ba_feat_table.py --role_bridge_csv keeps in the table. The model uses
+# ROLE_BRIDGE_COLS; the rest stay available for re-ablation without rebuilding.
+ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
+                        "rb_d_sc", "rb_d_site_nuc", "rb_d_site_tail"]
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 
 N_SPLITS = 7

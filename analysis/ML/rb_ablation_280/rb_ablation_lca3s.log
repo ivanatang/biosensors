@@ -1,0 +1,237 @@
+[Parallel(n_jobs=24)]: Using backend LokyBackend with 24 concurrent workers.
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Labels: Label_corr (0 arm(s) differ from Label)
+Mode: lca3s
+Arms: 135  (binders 36 | nonbinders 99, base rate 0.267)
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Variants: 14  (base 106 features, all6 112)
+Sequence-similarity groups: 58 (identity threshold 0.875)
+Evaluating 280 variant-seeds on 24 worker(s)...
+[Parallel(n_jobs=24)]: Done  24 tasks      | elapsed:   12.8s
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/projects/ivta1597/software/anaconda/envs/biosensors/lib/python3.11/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+[Parallel(n_jobs=24)]: Done 114 tasks      | elapsed:   57.2s
+[Parallel(n_jobs=24)]: Done 280 out of 280 | elapsed:  2.2min finished
+
+Folds contributing to auc_fold: [6, 7] of 7.
+
+=== auc_oof, paired over 20 seeds (lca3s) ===
+  all six vs base: 0.9422 -> 0.9368 (-0.0053, 5/20)
+  column                     add-one   wins    marginal   wins
+  rb_fullany                 -0.0028   8/20     -0.0029   5/20
+  rb_fullany_donor           +0.0000   0/20     +0.0000   0/20
+  rb_d_latch                 -0.0024   8/20     -0.0030   4/20
+  rb_d_sc                    -0.0028   8/20     -0.0031   5/20
+  rb_d_site_nuc              -0.0035   7/20     -0.0035   4/20
+  rb_d_site_tail             -0.0018   9/20     -0.0027   6/20
+
+=== auc_fold, paired over 20 seeds (lca3s) ===
+  all six vs base: 0.9325 -> 0.9235 (-0.0090, 6/20)
+  column                     add-one   wins    marginal   wins
+  rb_fullany                 -0.0041   6/20     -0.0055   6/20
+  rb_fullany_donor           +0.0000   0/20     +0.0000   0/20
+  rb_d_latch                 -0.0027   8/20     -0.0043   7/20
+  rb_d_sc                    -0.0038   8/20     -0.0056   9/20
+  rb_d_site_nuc              -0.0050   7/20     -0.0059   8/20
+  rb_d_site_tail             -0.0037   8/20     -0.0060   7/20
+
+=== recall, paired over 20 seeds (lca3s) ===
+  all six vs base: 0.6361 -> 0.6341 (-0.0021, 8/20)
+  column                     add-one   wins    marginal   wins
+  rb_fullany                 -0.0005   7/20     -0.0034   4/20
+  rb_fullany_donor           +0.0000   0/20     +0.0000   0/20
+  rb_d_latch                 -0.0003   8/20     -0.0044   4/20
+  rb_d_sc                    -0.0026   5/20     -0.0059   4/20
+  rb_d_site_nuc              -0.0012   7/20     -0.0072   5/20
+  rb_d_site_tail             +0.0003   7/20     -0.0032   4/20
+
+=== f1, paired over 20 seeds (lca3s) ===
+  all six vs base: 0.6835 -> 0.6833 (-0.0002, 8/20)
+  column                     add-one   wins    marginal   wins
+  rb_fullany                 -0.0001   7/20     -0.0012   4/20
+  rb_fullany_donor           +0.0000   0/20     +0.0000   0/20
+  rb_d_latch                 -0.0001   8/20     -0.0036   4/20
+  rb_d_sc                    -0.0017   5/20     -0.0035   4/20
+  rb_d_site_nuc              -0.0009   7/20     -0.0040   5/20
+  rb_d_site_tail             +0.0003   7/20     -0.0002   4/20
+
+Saved -> /scratch/alpine/ivta1597/rb_ablation_280/rb_ablation_lca3s_per_seed.csv
+Saved -> /scratch/alpine/ivta1597/rb_ablation_280/rb_ablation_lca3s_summary.csv

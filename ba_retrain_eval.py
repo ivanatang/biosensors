@@ -29,7 +29,8 @@ from sklearn.model_selection import StratifiedGroupKFold, cross_validate, cross_
 from sklearn.metrics import confusion_matrix, classification_report
 
 from ml_utils import (make_pipeline, grouped_permutation_test, SCORING, N_SPLITS,
-                      RANDOM_STATE, ROLE_BRIDGE_COLS)
+                      RANDOM_STATE, ROLE_BRIDGE_COLS,
+                      ROLE_BRIDGE_COLS_ALL)
 from model_swap_eval import load_baseline_df
 from seq_utils import sequence_similarity_groups
 
@@ -49,9 +50,15 @@ def parse_args():
                    help="Label column to train on. Label_corr is the corrected "
                         "label written by build_ba_feat_table.py "
                         "--arm_csv_update; Label is the original seq-list label.")
-    p.add_argument("--with_role_bridge", action="store_true",
-                   help="Include the orientation-aware role_bridge family. "
-                        "Requires a table built with "
+    # On by default since 2026-12-11: the role_bridge family is what makes the
+    # water-bridge signal ligand-agnostic, which is the point of retraining at
+    # all. --no_role_bridge reproduces the old 106-column feature set, which is
+    # still what the previously trained LCA model expects.
+    p.add_argument("--no_role_bridge", dest="with_role_bridge",
+                   action="store_false", default=True,
+                   help="Drop the orientation-aware role_bridge family and use "
+                        "the original 106-column feature set. By default the "
+                        "family is included, which needs a table built with "
                         "build_ba_feat_table.py --role_bridge_csv.")
     p.add_argument("--identity_threshold", type=float, default=0.875,
                    help="Sequence identity above which two arms share a CV fold. "
@@ -64,7 +71,8 @@ def parse_args():
 
 
 def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
-                 with_role_bridge: bool = False, verbose: bool = True):
+                 with_role_bridge: bool = True, verbose: bool = True,
+                 role_bridge_cols=None):
     """Builds the feature matrix, labels and feature grouping for one ligand mode.
 
     Factored out so ba_paired_seed_eval.py evaluates exactly the same matrix this
@@ -77,8 +85,16 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
         ba_table: Path to the bile-acid feature table CSV.
         mode: One of "lcam", "lca3s", "pooled".
         label_col: Label column to train on.
-        with_role_bridge: Whether to include the orientation-aware role_bridge family.
+        with_role_bridge: Whether to include the orientation-aware role_bridge
+            family. Defaults to True: it is part of the retrained model's feature
+            set. Pass False only to reproduce the original 106-column schema.
         verbose: Whether to print cohort composition.
+        role_bridge_cols: Subset of ROLE_BRIDGE_COLS to use as the family, for
+            ablation. None (the default) uses all of them. Ignored unless
+            with_role_bridge is set. The family is neither correlation-pruned nor
+            capped by K_PER_GROUP, so every column passed here survives feature
+            selection and an ablation over this argument is not confounded by the
+            selector silently dropping columns.
 
     Returns:
         tuple: (ba, X, y, feature_cols, feature_group_cols) where ba is the filtered
@@ -95,7 +111,18 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
         # load_baseline_df returns the groups for the trained model's schema, which
         # predates these columns, so the ninth family is added here rather than there.
         feature_group_cols = dict(feature_group_cols)
-        feature_group_cols["role_bridge"] = list(ROLE_BRIDGE_COLS)
+        cols = ROLE_BRIDGE_COLS if role_bridge_cols is None else role_bridge_cols
+        # Validated against every column the table can hold, not just the three
+        # the model uses, so an ablation can still ask for a dropped column.
+        unknown = [c for c in cols if c not in ROLE_BRIDGE_COLS_ALL]
+        if unknown:
+            raise SystemExit(f"\nNot role_bridge columns: {unknown}. "
+                             f"Choose from {list(ROLE_BRIDGE_COLS_ALL)}.")
+        if not list(cols):
+            raise SystemExit("\nrole_bridge_cols is empty, which would make an "
+                             "empty feature family. Pass with_role_bridge=False "
+                             "instead to get the base feature set.")
+        feature_group_cols["role_bridge"] = list(cols)
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
 
     ba = pd.read_csv(ba_table)

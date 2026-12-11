@@ -49,7 +49,7 @@ import pandas as pd
 import yaml
 
 from make_ba_seq_ids import design_short_id
-from ml_utils import ROLE_BRIDGE_COLS
+from ml_utils import ROLE_BRIDGE_COLS_ALL
 
 POCKET_RESIDUES = [58, 59, 62, 83, 87, 88, 89, 92, 110, 115, 116, 117, 120, 122, 159, 160, 163, 164]
 RMSD_REGIONS = ["Gate", "Latch"]
@@ -356,7 +356,7 @@ def main():
                 "\n--role_bridge_csv adds columns the trained model has never seen, so it "
                 "cannot be combined with --schema_ref. Pass --schema_ref '' to confirm this "
                 "table is for retraining only.")
-        src = {c[len("rb_"):]: c for c in ROLE_BRIDGE_COLS}
+        src = {c[len("rb_"):]: c for c in ROLE_BRIDGE_COLS_ALL}
         rb = pd.read_csv(args.role_bridge_csv)
         miss = [k for k in src if k not in rb.columns]
         if miss:
@@ -366,9 +366,9 @@ def main():
         # keyed by arm (lcam_1392). The suffix encodes the cohort, not the arm.
         df["_arm"] = arm_key(df["name"])
         df = df.merge(rb, left_on="_arm", right_on="key", how="left").drop(columns=["key", "_arm"])
-        feature_cols = feature_cols + list(ROLE_BRIDGE_COLS)
-        report(df, list(ROLE_BRIDGE_COLS), n_base, "role-based water bridge (orientation aware)")
-        n_gap = int(df[list(ROLE_BRIDGE_COLS)].isna().any(axis=1).sum())
+        feature_cols = feature_cols + list(ROLE_BRIDGE_COLS_ALL)
+        report(df, list(ROLE_BRIDGE_COLS_ALL), n_base, "role-based water bridge (orientation aware)")
+        n_gap = int(df[list(ROLE_BRIDGE_COLS_ALL)].isna().any(axis=1).sum())
         if n_gap:
             # Unlike the legacy bridge columns, a gap here means the arm was never scored,
             # not that the bridge never formed, so it must not be filled with zero.
