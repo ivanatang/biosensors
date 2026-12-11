@@ -173,6 +173,13 @@ def parse_args():
                         help="Run-directory/output suffix, e.g. '_qfix' for the "
                              "bond-order/charge-fix systems (default: '', the "
                              "standard production directory)")
+    parser.add_argument("--cohort", default="",
+                        help="Cohort label appended to the results directory, "
+                             "e.g. 'ba280'. Unlike --suffix this never touches "
+                             "the run-directory name, so two arm sets sharing "
+                             "one run directory and time window still write "
+                             "separate results (default: '', the original "
+                             "unlabelled directory)")
     feature_paths.add_base_args(parser)
     return parser.parse_args()
 
@@ -427,7 +434,17 @@ def main():
 
     # Tagged output directory — one per time window, consistent with
     # water_contacts_{TAG}/ naming used by the water analysis pipeline
-    tagged_output_dir = os.path.join(output_base, f"contact_type_results_{TAG}{REGION_TAG}{args.suffix}")
+    # Cohort label separates arm sets that share a run directory, window and
+    # --suffix. It cannot be folded into --suffix, which also names the run
+    # directory (runrel above), so a cohort-bearing suffix would send run_dir()
+    # looking for a directory that does not exist. Without this the 280-arm BA
+    # roster writes into the 228-arm cohort's results directory and silently
+    # overwrites the 60 arms whose seq_id is reused with a new Boltz-2 seed.
+    # Empty reproduces the original path exactly.
+    COHORT_TAG = f"_{args.cohort}" if args.cohort else ""
+
+    tagged_output_dir = os.path.join(
+        output_base, f"contact_type_results_{TAG}{REGION_TAG}{args.suffix}{COHORT_TAG}")
     os.makedirs(tagged_output_dir, exist_ok=True)
 
     print(f"\n=== contact_type_analysis.py  |  seq_id={seq_id}  "

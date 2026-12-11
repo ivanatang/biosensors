@@ -13,11 +13,15 @@ Usage:
 """
 
 import os
+import sys
 import argparse
 import numpy as np
 import pandas as pd
 from scipy.stats import mannwhitneyu
 from sklearn.metrics import roc_auc_score
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import agg_output_guard
 
 out_dir       = "/projects/ivta1597/biosensors/water_analysis"
 results_base  = "/scratch/alpine/ivta1597/LCA_boltz_models"
@@ -190,13 +194,18 @@ def main():
                              "Also appended to this script's own output filenames so "
                              "a _qfix run never overwrites the standard one.")
     parser.add_argument('--base', default=results_base)
+    agg_output_guard.add_cohort_arg(parser)
     args = parser.parse_args()
 
     TAG        = f"{int(args.start_ns)}_{int(args.end_ns)}ns"
     REGION_TAG = "" if args.ligand_region == "whole" else f"_{args.ligand_region}"
+    # Window/region/suffix alone don't say WHICH sequence set produced the
+    # file, so a second cohort lands on the first one's path. See
+    # agg_output_guard for the cohort label and the overwrite check.
+    COHORT_TAG = agg_output_guard.cohort_tag(args)
 
-    combined_out = os.path.join(out_dir, f"gate_latch_bridge_all_{TAG}{REGION_TAG}{args.suffix}.csv")
-    stats_out    = os.path.join(out_dir, f"gate_latch_bridge_binder_vs_fp_stats_{TAG}{REGION_TAG}{args.suffix}.csv")
+    combined_out = os.path.join(out_dir, f"gate_latch_bridge_all{COHORT_TAG}_{TAG}{REGION_TAG}{args.suffix}.csv")
+    stats_out    = os.path.join(out_dir, f"gate_latch_bridge_binder_vs_fp_stats{COHORT_TAG}_{TAG}{REGION_TAG}{args.suffix}.csv")
 
     print(f"Window      : {args.start_ns:.0f}-{args.end_ns:.0f} ns  (tag: {TAG})")
     print(f"Region      : {args.ligand_region}")
@@ -234,6 +243,7 @@ def main():
     else:
         print("All sequences accounted for.")
 
+    agg_output_guard.guard_overwrite(combined_out, combined["seq_id"], args.force)
     combined.to_csv(combined_out, index=False)
     print(f"\nSaved combined table: {combined_out}  (shape={combined.shape})")
 

@@ -1,0 +1,1254 @@
+{
+ "mcs_smarts": "[#6&!R](-&!@[#6&!R])(-&!@[#6&!R]-&!@[#6&!R]-&!@[#6&!R]=&!@[#8&!R])-&!@[#6]1-&@[#6]-&@[#6]-&@[#6]2-&@[#6]-&@1(-&@[#6]-&@[#6]-&@[#6]1-&@[#6]-&@2-&@[#6]-&@[#6]-&@[#6]2-&@[#6]-&@1(-&@[#6]-&@[#6]-&@[#6](-&@[#6]-&@2)-&!@[#8&!R])-&!@[#6&!R])-&!@[#6&!R]",
+ "ligands": {
+  "LCAM": {
+   "sdf": "binders/lca_001_binder/ligand_lca001.sdf",
+   "by_sdf_index": {
+    "0": {
+     "role": "carbon",
+     "position": "P1",
+     "group": "at0",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "1": {
+     "role": "carbon",
+     "position": "P0",
+     "group": "at1",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "2": {
+     "role": "carbon",
+     "position": "P2",
+     "group": "at2",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "3": {
+     "role": "carbon",
+     "position": "P3",
+     "group": "at3",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "4": {
+     "role": "carbon",
+     "position": "P4",
+     "group": "at4",
+     "element": "C",
+     "region": "tail"
+    },
+    "5": {
+     "role": "anionic",
+     "position": "P5",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "6": {
+     "role": "anionic",
+     "position": "P4",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "7": {
+     "role": "carbon",
+     "position": "P6",
+     "group": "at7",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "8": {
+     "role": "carbon",
+     "position": "P7",
+     "group": "at8",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "9": {
+     "role": "carbon",
+     "position": "P8",
+     "group": "at9",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "10": {
+     "role": "carbon",
+     "position": "P9",
+     "group": "at10",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "11": {
+     "role": "carbon",
+     "position": "P14",
+     "group": "at11",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "12": {
+     "role": "carbon",
+     "position": "P15",
+     "group": "at12",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "13": {
+     "role": "carbon",
+     "position": "P16",
+     "group": "at13",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "14": {
+     "role": "carbon",
+     "position": "P17",
+     "group": "at14",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "15": {
+     "role": "carbon",
+     "position": "P22",
+     "group": "at15",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "16": {
+     "role": "carbon",
+     "position": "P21",
+     "group": "at16",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "17": {
+     "role": "hydroxyl",
+     "position": "P23",
+     "group": "at17",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "18": {
+     "role": "carbon",
+     "position": "P20",
+     "group": "at18",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "19": {
+     "role": "carbon",
+     "position": "P19",
+     "group": "at19",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "20": {
+     "role": "carbon",
+     "position": "P18",
+     "group": "at20",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "21": {
+     "role": "carbon",
+     "position": "P24",
+     "group": "at21",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "22": {
+     "role": "carbon",
+     "position": "P13",
+     "group": "at22",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "23": {
+     "role": "carbon",
+     "position": "P12",
+     "group": "at23",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "24": {
+     "role": "carbon",
+     "position": "P11",
+     "group": "at24",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "25": {
+     "role": "carbon",
+     "position": "P10",
+     "group": "at25",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "26": {
+     "role": "carbon",
+     "position": "P25",
+     "group": "at26",
+     "element": "C",
+     "region": "nucleus"
+    }
+   },
+   "by_ordinal": {
+    "0": {
+     "role": "carbon",
+     "position": "P1",
+     "group": "at0",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "1": {
+     "role": "carbon",
+     "position": "P0",
+     "group": "at1",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "2": {
+     "role": "carbon",
+     "position": "P2",
+     "group": "at2",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "3": {
+     "role": "carbon",
+     "position": "P3",
+     "group": "at3",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "4": {
+     "role": "carbon",
+     "position": "P4",
+     "group": "at4",
+     "element": "C",
+     "region": "tail"
+    },
+    "5": {
+     "role": "anionic",
+     "position": "P5",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "6": {
+     "role": "anionic",
+     "position": "P4",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "7": {
+     "role": "carbon",
+     "position": "P6",
+     "group": "at7",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "8": {
+     "role": "carbon",
+     "position": "P7",
+     "group": "at8",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "9": {
+     "role": "carbon",
+     "position": "P8",
+     "group": "at9",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "10": {
+     "role": "carbon",
+     "position": "P9",
+     "group": "at10",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "15": {
+     "role": "carbon",
+     "position": "P14",
+     "group": "at11",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "16": {
+     "role": "carbon",
+     "position": "P15",
+     "group": "at12",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "17": {
+     "role": "carbon",
+     "position": "P16",
+     "group": "at13",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "18": {
+     "role": "carbon",
+     "position": "P17",
+     "group": "at14",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "23": {
+     "role": "carbon",
+     "position": "P22",
+     "group": "at15",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "22": {
+     "role": "carbon",
+     "position": "P21",
+     "group": "at16",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "24": {
+     "role": "hydroxyl",
+     "position": "P23",
+     "group": "at17",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "21": {
+     "role": "carbon",
+     "position": "P20",
+     "group": "at18",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "20": {
+     "role": "carbon",
+     "position": "P19",
+     "group": "at19",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "19": {
+     "role": "carbon",
+     "position": "P18",
+     "group": "at20",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "25": {
+     "role": "carbon",
+     "position": "P24",
+     "group": "at21",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "14": {
+     "role": "carbon",
+     "position": "P13",
+     "group": "at22",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "13": {
+     "role": "carbon",
+     "position": "P12",
+     "group": "at23",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "12": {
+     "role": "carbon",
+     "position": "P11",
+     "group": "at24",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "11": {
+     "role": "carbon",
+     "position": "P10",
+     "group": "at25",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "26": {
+     "role": "carbon",
+     "position": "P25",
+     "group": "at26",
+     "element": "C",
+     "region": "nucleus"
+    }
+   }
+  },
+  "LCA3S": {
+   "sdf": "binders/lca3s_001_binder/ligand_lca3s001.sdf",
+   "by_sdf_index": {
+    "0": {
+     "role": "carbon",
+     "position": "P1",
+     "group": "at0",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "1": {
+     "role": "carbon",
+     "position": "P0",
+     "group": "at1",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "2": {
+     "role": "carbon",
+     "position": "P2",
+     "group": "at2",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "3": {
+     "role": "carbon",
+     "position": "P3",
+     "group": "at3",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "4": {
+     "role": "carbon",
+     "position": "P4",
+     "group": "at4",
+     "element": "C",
+     "region": "tail"
+    },
+    "5": {
+     "role": "anionic",
+     "position": "P5",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "6": {
+     "role": "anionic",
+     "position": "P4",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "7": {
+     "role": "carbon",
+     "position": "P6",
+     "group": "at7",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "8": {
+     "role": "carbon",
+     "position": "P7",
+     "group": "at8",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "9": {
+     "role": "carbon",
+     "position": "P8",
+     "group": "at9",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "10": {
+     "role": "carbon",
+     "position": "P9",
+     "group": "at10",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "11": {
+     "role": "carbon",
+     "position": "P14",
+     "group": "at11",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "12": {
+     "role": "carbon",
+     "position": "P15",
+     "group": "at12",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "13": {
+     "role": "carbon",
+     "position": "P16",
+     "group": "at13",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "14": {
+     "role": "carbon",
+     "position": "P17",
+     "group": "at14",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "15": {
+     "role": "carbon",
+     "position": "P22",
+     "group": "at15",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "16": {
+     "role": "carbon",
+     "position": "P21",
+     "group": "at16",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "17": {
+     "role": "ester",
+     "position": "P23",
+     "group": "at17",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "18": {
+     "role": "other",
+     "position": "P23",
+     "group": "at18",
+     "element": "S",
+     "region": "nucleus"
+    },
+    "19": {
+     "role": "anionic",
+     "position": "P23",
+     "group": "grp18",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "20": {
+     "role": "anionic",
+     "position": "P23",
+     "group": "grp18",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "21": {
+     "role": "anionic",
+     "position": "P23",
+     "group": "grp18",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "22": {
+     "role": "carbon",
+     "position": "P20",
+     "group": "at22",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "23": {
+     "role": "carbon",
+     "position": "P19",
+     "group": "at23",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "24": {
+     "role": "carbon",
+     "position": "P18",
+     "group": "at24",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "25": {
+     "role": "carbon",
+     "position": "P24",
+     "group": "at25",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "26": {
+     "role": "carbon",
+     "position": "P13",
+     "group": "at26",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "27": {
+     "role": "carbon",
+     "position": "P12",
+     "group": "at27",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "28": {
+     "role": "carbon",
+     "position": "P11",
+     "group": "at28",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "29": {
+     "role": "carbon",
+     "position": "P10",
+     "group": "at29",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "30": {
+     "role": "carbon",
+     "position": "P25",
+     "group": "at30",
+     "element": "C",
+     "region": "nucleus"
+    }
+   },
+   "by_ordinal": {
+    "0": {
+     "role": "carbon",
+     "position": "P1",
+     "group": "at0",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "1": {
+     "role": "carbon",
+     "position": "P0",
+     "group": "at1",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "2": {
+     "role": "carbon",
+     "position": "P2",
+     "group": "at2",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "3": {
+     "role": "carbon",
+     "position": "P3",
+     "group": "at3",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "4": {
+     "role": "carbon",
+     "position": "P4",
+     "group": "at4",
+     "element": "C",
+     "region": "tail"
+    },
+    "5": {
+     "role": "anionic",
+     "position": "P5",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "6": {
+     "role": "anionic",
+     "position": "P4",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "7": {
+     "role": "carbon",
+     "position": "P6",
+     "group": "at7",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "8": {
+     "role": "carbon",
+     "position": "P7",
+     "group": "at8",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "9": {
+     "role": "carbon",
+     "position": "P8",
+     "group": "at9",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "10": {
+     "role": "carbon",
+     "position": "P9",
+     "group": "at10",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "15": {
+     "role": "carbon",
+     "position": "P14",
+     "group": "at11",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "16": {
+     "role": "carbon",
+     "position": "P15",
+     "group": "at12",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "17": {
+     "role": "carbon",
+     "position": "P16",
+     "group": "at13",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "18": {
+     "role": "carbon",
+     "position": "P17",
+     "group": "at14",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "23": {
+     "role": "carbon",
+     "position": "P22",
+     "group": "at15",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "22": {
+     "role": "carbon",
+     "position": "P21",
+     "group": "at16",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "24": {
+     "role": "ester",
+     "position": "P23",
+     "group": "at17",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "25": {
+     "role": "other",
+     "position": "P23",
+     "group": "at18",
+     "element": "S",
+     "region": "nucleus"
+    },
+    "26": {
+     "role": "anionic",
+     "position": "P23",
+     "group": "grp18",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "27": {
+     "role": "anionic",
+     "position": "P23",
+     "group": "grp18",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "28": {
+     "role": "anionic",
+     "position": "P23",
+     "group": "grp18",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "21": {
+     "role": "carbon",
+     "position": "P20",
+     "group": "at22",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "20": {
+     "role": "carbon",
+     "position": "P19",
+     "group": "at23",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "19": {
+     "role": "carbon",
+     "position": "P18",
+     "group": "at24",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "29": {
+     "role": "carbon",
+     "position": "P24",
+     "group": "at25",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "14": {
+     "role": "carbon",
+     "position": "P13",
+     "group": "at26",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "13": {
+     "role": "carbon",
+     "position": "P12",
+     "group": "at27",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "12": {
+     "role": "carbon",
+     "position": "P11",
+     "group": "at28",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "11": {
+     "role": "carbon",
+     "position": "P10",
+     "group": "at29",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "30": {
+     "role": "carbon",
+     "position": "P25",
+     "group": "at30",
+     "element": "C",
+     "region": "nucleus"
+    }
+   }
+  },
+  "CDCA": {
+   "sdf": "binders/cdca_001_binder/ligand_cdca001.sdf",
+   "by_sdf_index": {
+    "0": {
+     "role": "carbon",
+     "position": "P1",
+     "group": "at0",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "1": {
+     "role": "carbon",
+     "position": "P0",
+     "group": "at1",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "2": {
+     "role": "carbon",
+     "position": "P2",
+     "group": "at2",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "3": {
+     "role": "carbon",
+     "position": "P3",
+     "group": "at3",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "4": {
+     "role": "carbon",
+     "position": "P4",
+     "group": "at4",
+     "element": "C",
+     "region": "tail"
+    },
+    "5": {
+     "role": "anionic",
+     "position": "P5",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "6": {
+     "role": "anionic",
+     "position": "P4",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "7": {
+     "role": "carbon",
+     "position": "P6",
+     "group": "at7",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "8": {
+     "role": "carbon",
+     "position": "P7",
+     "group": "at8",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "9": {
+     "role": "carbon",
+     "position": "P8",
+     "group": "at9",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "10": {
+     "role": "carbon",
+     "position": "P9",
+     "group": "at10",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "11": {
+     "role": "carbon",
+     "position": "P14",
+     "group": "at11",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "12": {
+     "role": "carbon",
+     "position": "P15",
+     "group": "at12",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "13": {
+     "role": "hydroxyl",
+     "position": "P15",
+     "group": "at13",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "14": {
+     "role": "carbon",
+     "position": "P16",
+     "group": "at14",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "15": {
+     "role": "carbon",
+     "position": "P17",
+     "group": "at15",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "16": {
+     "role": "carbon",
+     "position": "P22",
+     "group": "at16",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "17": {
+     "role": "carbon",
+     "position": "P21",
+     "group": "at17",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "18": {
+     "role": "hydroxyl",
+     "position": "P23",
+     "group": "at18",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "19": {
+     "role": "carbon",
+     "position": "P20",
+     "group": "at19",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "20": {
+     "role": "carbon",
+     "position": "P19",
+     "group": "at20",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "21": {
+     "role": "carbon",
+     "position": "P18",
+     "group": "at21",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "22": {
+     "role": "carbon",
+     "position": "P24",
+     "group": "at22",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "23": {
+     "role": "carbon",
+     "position": "P13",
+     "group": "at23",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "24": {
+     "role": "carbon",
+     "position": "P12",
+     "group": "at24",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "25": {
+     "role": "carbon",
+     "position": "P11",
+     "group": "at25",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "26": {
+     "role": "carbon",
+     "position": "P10",
+     "group": "at26",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "27": {
+     "role": "carbon",
+     "position": "P25",
+     "group": "at27",
+     "element": "C",
+     "region": "nucleus"
+    }
+   }
+  },
+  "GLCA": {
+   "sdf": "binders/glca_001_binder/ligand_glca001.sdf",
+   "by_sdf_index": {
+    "0": {
+     "role": "carbon",
+     "position": "P1",
+     "group": "at0",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "1": {
+     "role": "carbon",
+     "position": "P0",
+     "group": "at1",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "2": {
+     "role": "carbon",
+     "position": "P2",
+     "group": "at2",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "3": {
+     "role": "carbon",
+     "position": "P3",
+     "group": "at3",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "4": {
+     "role": "carbon",
+     "position": "P4",
+     "group": "at4",
+     "element": "C",
+     "region": "tail"
+    },
+    "5": {
+     "role": "ester",
+     "position": "P5",
+     "group": "grp4",
+     "element": "O",
+     "region": "tail"
+    },
+    "6": {
+     "role": "amide_N",
+     "position": "P4",
+     "group": "at6",
+     "element": "N",
+     "region": "tail"
+    },
+    "7": {
+     "role": "carbon",
+     "position": "P4",
+     "group": "at7",
+     "element": "C",
+     "region": "tail"
+    },
+    "8": {
+     "role": "carbon",
+     "position": "P4",
+     "group": "at8",
+     "element": "C",
+     "region": "tail"
+    },
+    "9": {
+     "role": "anionic",
+     "position": "P4",
+     "group": "grp8",
+     "element": "O",
+     "region": "tail"
+    },
+    "10": {
+     "role": "anionic",
+     "position": "P4",
+     "group": "grp8",
+     "element": "O",
+     "region": "tail"
+    },
+    "11": {
+     "role": "carbon",
+     "position": "P6",
+     "group": "at11",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "12": {
+     "role": "carbon",
+     "position": "P7",
+     "group": "at12",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "13": {
+     "role": "carbon",
+     "position": "P8",
+     "group": "at13",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "14": {
+     "role": "carbon",
+     "position": "P9",
+     "group": "at14",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "15": {
+     "role": "carbon",
+     "position": "P14",
+     "group": "at15",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "16": {
+     "role": "carbon",
+     "position": "P15",
+     "group": "at16",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "17": {
+     "role": "carbon",
+     "position": "P16",
+     "group": "at17",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "18": {
+     "role": "carbon",
+     "position": "P17",
+     "group": "at18",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "19": {
+     "role": "carbon",
+     "position": "P22",
+     "group": "at19",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "20": {
+     "role": "carbon",
+     "position": "P21",
+     "group": "at20",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "21": {
+     "role": "hydroxyl",
+     "position": "P23",
+     "group": "at21",
+     "element": "O",
+     "region": "nucleus"
+    },
+    "22": {
+     "role": "carbon",
+     "position": "P20",
+     "group": "at22",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "23": {
+     "role": "carbon",
+     "position": "P19",
+     "group": "at23",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "24": {
+     "role": "carbon",
+     "position": "P18",
+     "group": "at24",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "25": {
+     "role": "carbon",
+     "position": "P24",
+     "group": "at25",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "26": {
+     "role": "carbon",
+     "position": "P13",
+     "group": "at26",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "27": {
+     "role": "carbon",
+     "position": "P12",
+     "group": "at27",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "28": {
+     "role": "carbon",
+     "position": "P11",
+     "group": "at28",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "29": {
+     "role": "carbon",
+     "position": "P10",
+     "group": "at29",
+     "element": "C",
+     "region": "nucleus"
+    },
+    "30": {
+     "role": "carbon",
+     "position": "P25",
+     "group": "at30",
+     "element": "C",
+     "region": "nucleus"
+    }
+   }
+  }
+ }
+}

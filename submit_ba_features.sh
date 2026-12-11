@@ -36,7 +36,9 @@
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONFIG="${SCRIPT_DIR}/config_ba.yaml"
+# Overridable so a later arm set can be featurized without editing this file:
+#   CONFIG=.../config_ba280.yaml COHORT=ba280 bash submit_ba_features.sh ...
+CONFIG="${CONFIG:-${SCRIPT_DIR}/config_ba.yaml}"
 
 STAGE="${1:-}"
 SEQ_LIST="${2:-${SCRIPT_DIR}/seq_ids_ba.txt}"
@@ -52,6 +54,13 @@ fi
 # anaconda" fail), and FEAT_CONFIG has to be named explicitly to survive it.
 export FEAT_CONFIG="$CONFIG"
 export SBATCH_EXPORT="NONE,FEAT_CONFIG=${CONFIG}"
+
+# Cohort label for the contact family only. The other six families already
+# separate cohorts through their aggregators' own --cohort/--out_dir flags,
+# but the contact output filename carried no cohort token, so a second arm set
+# run against the same paths.base overwrote the first in place. Empty keeps
+# the original unlabelled paths, so the 228-arm cohort is unaffected.
+export COHORT="${COHORT:-}"
 
 # The BA runs reuse the qfix MD scripts, so their run directory carries the
 # _qfix suffix; the drivers append it to both the run dir and the output names.

@@ -1,0 +1,40 @@
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Labels: Label_corr (0 arm(s) differ from Label)
+Mode: pooled
+Arms: 280  (binders 87 | nonbinders 193, base rate 0.311)
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Features: base 107 | orient 113 (+6 role_bridge)
+Sequence-similarity groups: 88 (identity threshold 0.875)
+  seed  0  auc_fold base 0.798 -> orient 0.807 (+0.009)
+  seed  1  auc_fold base 0.870 -> orient 0.864 (-0.006)
+  seed  2  auc_fold base 0.875 -> orient 0.882 (+0.007)
+  seed  3  auc_fold base 0.837 -> orient 0.870 (+0.033)
+  seed  4  auc_fold base 0.907 -> orient 0.912 (+0.006)
+  seed  5  auc_fold base 0.868 -> orient 0.870 (+0.002)
+  seed  6  auc_fold base 0.874 -> orient 0.873 (-0.001)
+  seed  7  auc_fold base 0.864 -> orient 0.850 (-0.014)
+  seed  8  auc_fold base 0.870 -> orient 0.879 (+0.009)
+  seed  9  auc_fold base 0.883 -> orient 0.878 (-0.005)
+  seed 10  auc_fold base 0.835 -> orient 0.828 (-0.007)
+  seed 11  auc_fold base 0.898 -> orient 0.900 (+0.003)
+  seed 12  auc_fold base 0.800 -> orient 0.817 (+0.016)
+  seed 13  auc_fold base 0.855 -> orient 0.861 (+0.006)
+  seed 14  auc_fold base 0.806 -> orient 0.806 (+0.000)
+  seed 15  auc_fold base 0.862 -> orient 0.872 (+0.009)
+  seed 16  auc_fold base 0.864 -> orient 0.855 (-0.009)
+  seed 17  auc_fold base 0.856 -> orient 0.871 (+0.015)
+  seed 18  auc_fold base 0.885 -> orient 0.885 (-0.000)
+  seed 19  auc_fold base 0.810 -> orient 0.820 (+0.010)
+
+=== paired over 20 seeds, 7-fold grouped CV ===
+metric                  base   orient    delta    wins         p
+auc_fold               0.856    0.860   +0.004   13/20     0.083
+auc_oof                0.884    0.887   +0.003   15/20    0.0037
+accuracy               0.840    0.841   +0.001   12/20      0.52
+balanced_accuracy      0.718    0.721   +0.003   14/20       0.2
+f1                     0.559    0.561   +0.002   13/20      0.15
+precision              0.767    0.756   -0.011    8/20       0.7
+recall                 0.480    0.488   +0.007   14/20     0.033
+
+Saved -> /scratch/alpine/ivta1597/paired_280/paired_pooled_per_seed.csv
+Saved -> /scratch/alpine/ivta1597/paired_280/paired_pooled_summary.csv

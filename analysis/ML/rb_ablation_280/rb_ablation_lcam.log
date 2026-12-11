@@ -1,0 +1,67 @@
+[Parallel(n_jobs=24)]: Using backend LokyBackend with 24 concurrent workers.
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Labels: Label_corr (0 arm(s) differ from Label)
+Mode: lcam
+Arms: 145  (binders 51 | nonbinders 94, base rate 0.352)
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Variants: 14  (base 106 features, all6 112)
+Sequence-similarity groups: 68 (identity threshold 0.875)
+Evaluating 280 variant-seeds on 24 worker(s)...
+[Parallel(n_jobs=24)]: Done  24 tasks      | elapsed:   21.9s
+[Parallel(n_jobs=24)]: Done 114 tasks      | elapsed:  1.1min
+[Parallel(n_jobs=24)]: Done 280 out of 280 | elapsed:  2.5min finished
+
+=== auc_oof, paired over 20 seeds (lcam) ===
+  all six vs base: 0.7805 -> 0.7833 (+0.0028, 13/20)
+  column                     add-one   wins    marginal   wins
+  rb_fullany                 -0.0023   8/20     -0.0019   6/20
+  rb_fullany_donor           -0.0028   8/20     -0.0028   8/20
+  rb_d_latch                 +0.0029  12/20     +0.0024  12/20
+  rb_d_sc                    -0.0022   8/20     -0.0021   8/20
+  rb_d_site_nuc              -0.0014   8/20     -0.0015   9/20
+  rb_d_site_tail             +0.0019  11/20     +0.0017  12/20
+
+=== auc_fold, paired over 20 seeds (lcam) ===
+  all six vs base: 0.7399 -> 0.7402 (+0.0003, 9/20)
+  column                     add-one   wins    marginal   wins
+  rb_fullany                 +0.0003  10/20     -0.0087   6/20
+  rb_fullany_donor           -0.0006  10/20     -0.0075   5/20
+  rb_d_latch                 +0.0066  14/20     -0.0020   8/20
+  rb_d_sc                    +0.0005  11/20     -0.0063   8/20
+  rb_d_site_nuc              -0.0002  11/20     -0.0074   5/20
+  rb_d_site_tail             +0.0035  10/20     -0.0074   6/20
+
+=== recall, paired over 20 seeds (lcam) ===
+  all six vs base: 0.4414 -> 0.4596 (+0.0182, 16/20)
+  column                     add-one   wins    marginal   wins
+  rb_fullany                 +0.0056   8/20     +0.0006   6/20
+  rb_fullany_donor           +0.0119  10/20     +0.0046   7/20
+  rb_d_latch                 +0.0076   9/20     +0.0002   6/20
+  rb_d_sc                    +0.0076   9/20     +0.0034   8/20
+  rb_d_site_nuc              +0.0073   9/20     +0.0018   8/20
+  rb_d_site_tail             +0.0142  13/20     +0.0064  11/20
+
+=== f1, paired over 20 seeds (lcam) ===
+  all six vs base: 0.4990 -> 0.5193 (+0.0202, 15/20)
+  column                     add-one   wins    marginal   wins
+  rb_fullany                 +0.0115  12/20     -0.0005   6/20
+  rb_fullany_donor           +0.0160  13/20     +0.0046   7/20
+  rb_d_latch                 +0.0138  13/20     +0.0001   9/20
+  rb_d_sc                    +0.0140  12/20     +0.0012   9/20
+  rb_d_site_nuc              +0.0105  11/20     +0.0000   9/20
+  rb_d_site_tail             +0.0173  13/20     +0.0045  10/20
+
+Saved -> /scratch/alpine/ivta1597/rb_ablation_280/rb_ablation_lcam_per_seed.csv
+Saved -> /scratch/alpine/ivta1597/rb_ablation_280/rb_ablation_lcam_summary.csv

@@ -33,6 +33,30 @@ POCKET_RESIDUES = [58, 59, 62, 83, 87, 88, 89, 92, 110, 115, 116, 117, 120, 122,
 RMSD_REGIONS = ["Gate", "Latch"]
 
 CORR_PRUNE_GROUPS = {"dw_pocket", "water_bridge"}
+
+# Orientation-aware, role-based water-bridge columns, added by
+# build_ba_feat_table.py --role_bridge_csv. Named by chemistry role and pocket
+# region rather than by atom name, so they carry over to a bile acid the model
+# was not trained on. They are NOT part of the 106-column schema the trained
+# LCA model expects, so they are opt-in: passing include_role_bridge=True is
+# only valid when the model is being retrained.
+#
+# Three of the original six, chosen by the 20-seed ablation and subset sweep on
+# the 280-arm cohort (analysis/ML/rb_ablation_280, analysis/ML/rb_subsets_280):
+# rb_d_site_tail carried the effect on its own, rb_d_latch was the best single
+# column for LCA ranking, and rb_d_site_nuc was the only other with positive
+# marginal value. The three dropped (rb_fullany, rb_fullany_donor, rb_d_sc) were
+# negative or zero on every metric that moved, and keeping them cost LCA-3-S a
+# reproducible -0.005 AUC that the trimmed set does not (-0.0008, p = 0.52).
+# rb_fullany_donor is additionally a zero-variance column for LCA-3-S: its
+# 3-sulfate is acceptor-only, so the donor-mediated route cannot exist.
+ROLE_BRIDGE_COLS = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc"]
+
+# Every column the role-feature CSV can supply, which is what
+# build_ba_feat_table.py --role_bridge_csv keeps in the table. The model uses
+# ROLE_BRIDGE_COLS; the rest stay available for re-ablation without rebuilding.
+ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
+                        "rb_d_sc", "rb_d_site_nuc", "rb_d_site_tail"]
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 
 N_SPLITS = 7
@@ -48,12 +72,20 @@ SCORING = {
 }
 
 
-def build_feature_group_cols():
+def build_feature_group_cols(include_role_bridge: bool = False):
     """Builds the 8-family feature-group column layout.
 
     Mirrors ML_classification.ipynb's FEATURE_GROUP_COLS. Valid for any
     duration, since build_feat_table.py reproduces this exact column
     naming for every window.
+
+    Args:
+        include_role_bridge: Adds the orientation-aware role_bridge family as a
+            ninth group. Off by default because those columns are absent from
+            every table built for the trained model, so requesting them there
+            raises a KeyError. Its own group, rather than folded into
+            water_bridge, so GroupAwareSelector cannot drop it in favour of the
+            correlated legacy triple-bridge columns.
 
     Returns:
         dict: Maps group name to its list of column names.
@@ -71,7 +103,7 @@ def build_feature_group_cols():
         for letter in ("D", "W"):
             ct_cols.append(f"delta_{letter}_{r}")
 
-    return {
+    groups = {
         "dw_pocket":        dw_cols,
         "contact_type":     ["mean_n_neg_charged", "std_n_neg_charged", "occ_n_neg_charged_gt0"],
         "rmsf":             ["Y23 RMSF (A)", "R79 RMSF (A)", "I110 RMSF (A)", "G163 RMSF (A)",
@@ -88,6 +120,9 @@ def build_feature_group_cols():
                               "mean_n_triple_bridge_waters", "co_occurrence_occupancy",
                               "mean_run_duration_ns"],
     }
+    if include_role_bridge:
+        groups["role_bridge"] = list(ROLE_BRIDGE_COLS)
+    return groups
 
 
 def load_feat_table(path, sheet_name):
@@ -267,26 +302,35 @@ def grouped_permutation_test(estimator, X, y, groups, cv, scoring="balanced_accu
     return observed, perm_scores, pval
 
 
-def make_pipeline(feature_group_cols, feature_cols):
-    """Builds the scale -> GroupAwareSelector -> RandomForest pipeline.
+def make_pipeline(feature_group_cols, feature_cols, clf=None):
+    """Builds the scale -> GroupAwareSelector -> classifier pipeline.
 
     Args:
         feature_group_cols (dict): Maps group name to its column names
             (see build_feature_group_cols).
         feature_cols (list[str]): Flat, ordered list of all feature
             columns; used to translate `feature_group_cols` into indices.
+        clf: Unfitted classifier for the final step. None builds the
+            standard 500-tree balanced random forest, so the five callers
+            that predate classifier swapping behave exactly as before.
 
     Returns:
         sklearn.pipeline.Pipeline: Unfitted pipeline.
     """
     col_index = {c: i for i, c in enumerate(feature_cols)}
     feature_groups = {g: [col_index[c] for c in cols] for g, cols in feature_group_cols.items()}
+    if clf is None:
+        clf = RandomForestClassifier(n_estimators=500, max_features="sqrt",
+                                      class_weight="balanced", random_state=RANDOM_STATE)
     return Pipeline([
         ("scale",  MinMaxScaler()),
         ("select", GroupAwareSelector(groups=feature_groups, corr_prune_groups=CORR_PRUNE_GROUPS,
                                        k_per_group=K_PER_GROUP)),
-        ("rf",     RandomForestClassifier(n_estimators=500, max_features="sqrt",
-                                           class_weight="balanced", random_state=RANDOM_STATE)),
+        # The step name stays "rf" whatever the classifier is, because
+        # qfix_shap_summary.py, qfix_ml_performance_plots.py,
+        # ba_feature_importance_compare.py and ML_classification.ipynb all
+        # reach into the fitted pipeline via named_steps["rf"].
+        ("rf",     clf),
     ])
 
 

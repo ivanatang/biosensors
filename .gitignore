@@ -47,3 +47,6 @@ water_analysis/resubmit_*.txt
 
 # Claude code memory
 CLAUDE.md
+# Strided protein+LIG+pocket-water trajectories cached by interactive/md_explorer.ipynb
+interactive/cache/
+role_features_test/out_local/

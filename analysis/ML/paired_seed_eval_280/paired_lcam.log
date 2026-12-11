@@ -1,0 +1,40 @@
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Labels: Label_corr (0 arm(s) differ from Label)
+Mode: lcam
+Arms: 145  (binders 51 | nonbinders 94, base rate 0.352)
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+Features: base 106 | orient 112 (+6 role_bridge)
+Sequence-similarity groups: 68 (identity threshold 0.875)
+  seed  0  auc_fold base 0.730 -> orient 0.749 (+0.018)
+  seed  1  auc_fold base 0.780 -> orient 0.770 (-0.010)
+  seed  2  auc_fold base 0.748 -> orient 0.746 (-0.002)
+  seed  3  auc_fold base 0.717 -> orient 0.689 (-0.028)
+  seed  4  auc_fold base 0.640 -> orient 0.660 (+0.019)
+  seed  5  auc_fold base 0.804 -> orient 0.810 (+0.006)
+  seed  6  auc_fold base 0.715 -> orient 0.690 (-0.026)
+  seed  7  auc_fold base 0.799 -> orient 0.795 (-0.003)
+  seed  8  auc_fold base 0.625 -> orient 0.632 (+0.007)
+  seed  9  auc_fold base 0.717 -> orient 0.712 (-0.005)
+  seed 10  auc_fold base 0.683 -> orient 0.678 (-0.004)
+  seed 11  auc_fold base 0.668 -> orient 0.704 (+0.036)
+  seed 12  auc_fold base 0.752 -> orient 0.764 (+0.012)
+  seed 13  auc_fold base 0.795 -> orient 0.787 (-0.008)
+  seed 14  auc_fold base 0.799 -> orient 0.804 (+0.005)
+  seed 15  auc_fold base 0.725 -> orient 0.732 (+0.007)
+  seed 16  auc_fold base 0.753 -> orient 0.747 (-0.006)
+  seed 17  auc_fold base 0.758 -> orient 0.747 (-0.011)
+  seed 18  auc_fold base 0.790 -> orient 0.809 (+0.019)
+  seed 19  auc_fold base 0.798 -> orient 0.779 (-0.019)
+
+=== paired over 20 seeds, 7-fold grouped CV ===
+metric                  base   orient    delta    wins         p
+auc_fold               0.740    0.740   +0.000    9/20      0.99
+auc_oof                0.780    0.783   +0.003   13/20       0.2
+accuracy               0.769    0.772   +0.003   13/20     0.086
+balanced_accuracy      0.678    0.684   +0.006   13/20     0.048
+f1                     0.499    0.519   +0.020   15/20    0.0068
+precision              0.675    0.692   +0.017    9/20      0.35
+recall                 0.441    0.460   +0.018   16/20    0.0048
+
+Saved -> /scratch/alpine/ivta1597/paired_280/paired_lcam_per_seed.csv
+Saved -> /scratch/alpine/ivta1597/paired_280/paired_lcam_summary.csv
