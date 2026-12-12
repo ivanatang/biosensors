@@ -1,0 +1,41 @@
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_classification.py:2801: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_classification.py:2801: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+lca95   arms   95 | binders  47 | base rate 0.495 | clusters  52 | features 109
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+lcam    arms  145 | binders  51 | base rate 0.352 | clusters  68 | features 109
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+lca3s   arms  135 | binders  36 | base rate 0.267 | clusters  58 | features 109
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed')
+pooled  arms  280 | binders  87 | base rate 0.311 | clusters  88 | features 110
+lca95   auc_oof 0.7798 +/- 0.0245
+lcam    auc_oof 0.7847 +/- 0.0170
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_classification.py:534: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+  warnings.warn(
+/Users/ivanatang/miniforge3/envs/biosensors/lib/python3.13/site-packages/sklearn/metrics/_ranking.py:424: UndefinedMetricWarning: Only one class is present in y_true. ROC AUC score is not defined in that case.
+  warnings.warn(
+lca3s   auc_oof 0.9414 +/- 0.0071
+pooled  auc_oof 0.8892 +/- 0.0094
+
+        n_arms  n_binders  auc_oof_mean  ap_oof_mean  balanced_accuracy_mean  recall_mean
+task                                                                                     
+lca95       95         47        0.7798       0.8279                  0.7371       0.6297
+lcam       145         51        0.7847       0.7470                  0.6837       0.4576
+lca3s      135         36        0.9414       0.9066                  0.8065       0.6200
+pooled     280         87        0.8892       0.8338                  0.7221       0.4889
+
+wrote analysis/ML/task_perf/ba_task_perf_per_seed.csv, _oof.csv.gz, _summary.csv

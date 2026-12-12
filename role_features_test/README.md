@@ -124,3 +124,48 @@ only appears once the model is also told which mode each frame is in.
 carry the same information continuously (importance 0.005 against 0.227
 combined). Dropping it is neutral to very slightly positive, so the recommended
 set omits it.
+
+## The 95-sequence LCA cohort
+
+The original PYR1 binder model was trained on 95 `ngs_observed` sequences, a
+cohort that predates the bile-acid set entirely. Scoring the generalizable model
+on it needed role features for those arms, which turned up two obstacles worth
+recording.
+
+**No solvated trajectory survives.** Scratch purges after 90 days and the
+`LCA_boltz_models` tree now holds zero `.xtc` files. The PetaLibrary archive at
+`/pl/active/shirts_archive/IvanaTang/biosensors` kept `PL_only_40_500ns.xtc`
+(protein and ligand, 2947 atoms, no `SOL`) and `medoid_PL.pdb` for all 95 arms,
+and nothing with water. `build_explorer_cache.py` therefore has nothing to read,
+so `role_features.py` grew an `--arms` mode that takes a topology and trajectory
+path per arm directly, plus `--stride` (10 turns the raw 37.5 ps trajectory into
+the same 1227 frames over 40-500 ns the explorer caches carry).
+
+This is enough for the model as it stands. The three columns in
+`ROLE_BRIDGE_COLS` are two distances to the gate-latch midpoint and one direct
+ligand-to-latch H-bond, none of which involves a water. The water-mediated
+columns are written as NaN rather than zero, so an absent measurement cannot be
+read later as a measured absence, and `ba_task_perf_eval.py` refuses to run if
+any cohort arm is missing a role value.
+
+**The atom ordering differs from the bile-acid set.** Both cohorts are LCA, but
+this one lists its three oxygens first (`OOOCCC...`) where the BA set does not
+(`CCCCCOO...`), so the role map's stored `by_ordinal` table does not apply. This
+is the Boltz-batch reordering the whole role-based approach exists to survive:
+`resolve_roles` falls back to inferring bonds from one frame and matching the
+graph against the reference by VF2 isomorphism, and recovers the chemistry
+correctly with no new table and no code change.
+
+    2 anionic oxygens  -> tail       (the carboxylate)
+    1 hydroxyl         -> nucleus    (the 3-OH)
+    24 carbons
+
+Rerunning two arms of the 228-arm explorer cache through the refactored script
+reproduced the committed values exactly (42 columns, max absolute difference
+0.0), so the `--arms` mode and the graph fallback did not disturb the cache path.
+
+**No arm in this cohort is flipped.** `orient_tail` is 0 for all 95, against
+34.5% of the 145 new LCA arms and 6.7% of the 135 LCA-3-S arms. The blind spot
+the orientation features were built to close simply did not exist in the cohort
+the first model was trained on, which is why head-group-only features looked
+adequate for as long as they did.

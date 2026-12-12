@@ -41,6 +41,7 @@ import argparse
 import glob
 import json
 import os
+import sys
 import warnings
 from multiprocessing import Pool
 
@@ -48,10 +49,21 @@ import MDAnalysis as mda
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 warnings.filterwarnings("ignore")
 CUT, ANGLE = 3.5, 30.0
 DONORS = {"hydroxyl", "amide_N"}          # roles that can donate a hydrogen
 ACCEPTORS = {"hydroxyl", "anionic", "ester", "amide_N"}
+
+# Routes that need an explicit water. A protein-and-ligand-only trajectory (the
+# archived PL_only_40_500ns.xtc, for one) carries no SOL, so these cannot be
+# scored and are written as NaN rather than as a zero occupancy that would read
+# as "measured, never happened". engaged_* and n_groups_latch are listed because
+# they are the union of a direct and a water route, so they too are only partly
+# observable without solvent.
+WATER_ROUTE_PREFIXES = ("w_gate", "w_latch", "full", "wany_gate", "wany_latch",
+                        "fullany", "engaged_gate", "engaged_latch", "n_groups_latch")
 
 
 def hbond(x: np.ndarray, d: int, a: int, hs: list) -> bool:
@@ -75,22 +87,62 @@ def hbond(x: np.ndarray, d: int, a: int, hs: list) -> bool:
     return bool((np.degrees(np.arccos(np.clip(c, -1, 1))) <= ANGLE).any())
 
 
-def arm(job: tuple) -> pd.DataFrame:
+def resolve_roles(heavy, lig: str, rmap: dict, key: str = "") -> dict:
+    """Maps each ligand heavy-atom ordinal in a topology to its chemistry role.
+
+    The stored by_ordinal table only applies to topologies written with the atom
+    ordering the role map was built from. Boltz writes the same molecule in
+    different orders in different batches: the 95-sequence LCA cohort lists its
+    three oxygens first, the 280-arm BA cohort does not, though both are LCA.
+    When the element sequence disagrees the ordinals are recovered from the
+    molecular graph instead (bonds inferred from one frame, then VF2 isomorphism
+    against the reference graph), which needs no per-batch table and is what lets
+    a ligand the role map has never been indexed against work unchanged.
+
+    Args:
+        heavy: AtomGroup of the ligand's heavy atoms, in topology order.
+        lig: Ligand key in the role map, e.g. "LCAM".
+        rmap: Parsed role map.
+        key: Arm name, used only in error messages.
+
+    Returns:
+        Dict keyed by str(ordinal) giving that atom's role record.
+
+    Raises:
+        AssertionError: If the topology holds a different number of ligand heavy
+            atoms than the role map does.
+    """
+    entry = rmap["ligands"][lig]
+    stored = entry["by_ordinal"]
+    assert len(stored) == len(heavy), \
+        f"{key}: role map has {len(stored)} atoms, trajectory has {len(heavy)}"
+    els = [a.name[0] for a in heavy]
+    if all(stored[str(o)]["element"] == e for o, e in enumerate(els)):
+        return stored
+    from ligand_roles import _ordinal_to_sdf, bonds_from_geometry
+    # MDAnalysis reports Angstroms; bonds_from_geometry works in nanometers.
+    bonds = bonds_from_geometry(heavy.positions / 10.0, elements=els)
+    mapping = _ordinal_to_sdf(els, bonds, lig, rmap)
+    by_sdf = entry["by_sdf_index"]
+    return {str(o): by_sdf[str(mapping[o])] for o in range(len(els))}
+
+
+def arm(job: dict) -> pd.DataFrame:
     """Scores every frame of one arm.
 
     Args:
-        job: (cache directory, arm key, ligand key, role map dict).
+        job: Keys top (topology path), traj (trajectory path), key (arm name),
+            lig (ligand key), rmap (parsed role map) and stride.
 
     Returns:
-        Per-frame DataFrame of route occupancies.
+        Per-frame DataFrame of route occupancies. Water-mediated columns are NaN
+        when the trajectory carries no solvent.
     """
-    cache, key, lig, rmap = job
-    u = mda.Universe(f"{cache}/{key}.pdb", f"{cache}/{key}.xtc")
+    key, lig, rmap = job["key"], job["lig"], job["rmap"]
+    stride = job.get("stride", 1)
+    u = mda.Universe(job["top"], job["traj"])
     heavy = u.select_atoms("resname LIG and not name H*")
-    roles = rmap["ligands"][lig]["by_ordinal"]
-    assert len(roles) == len(heavy), f"{key}: role map has {len(roles)} atoms, trajectory has {len(heavy)}"
-    for o, a in enumerate(heavy):
-        assert roles[str(o)]["element"] == a.name[0], f"{key}: element mismatch at ordinal {o}"
+    roles = resolve_roles(heavy, lig, rmap, key)
 
     # Ligand polar atoms, with their hydrogens located once by distance in frame 0.
     u.trajectory[0]
@@ -129,7 +181,7 @@ def arm(job: tuple) -> pd.DataFrame:
     wo = u.select_atoms("resname SOL and name OW")
 
     rows = []
-    for ts in u.trajectory:
+    for ts in u.trajectory[::stride]:
         x = ts.positions
         rec = dict(frame=ts.frame, t_ns=ts.time / 1000)
         # which ligand groups reach the gate / latch, and by which route
@@ -189,21 +241,46 @@ def arm(job: tuple) -> pd.DataFrame:
         rec["n_groups_latch"] = len(hit["d_latch"] | hit["w_latch"])
         rows.append(rec)
     out = pd.DataFrame(rows)
+    if len(wo) == 0:
+        print(f"{key}: no SOL in the trajectory, water-mediated columns written as NaN",
+              flush=True)
+        for c in out.columns:
+            if c.startswith(WATER_ROUTE_PREFIXES):
+                out[c] = np.nan
     out.insert(0, "key", key)
     return out
 
 
 def main():
-    """Scores every arm in the cache and writes one table per arm plus a summary."""
+    """Scores every arm given and writes one table per arm plus a summary."""
     p = argparse.ArgumentParser()
-    p.add_argument("--cache", required=True)
+    p.add_argument("--cache", help="Explorer cache directory of {key}.pdb / {key}.xtc pairs.")
+    p.add_argument("--arms", help="TSV of key, ligand key, topology path, trajectory path, for "
+                                  "arms with no explorer cache (archived runs, say). Exactly "
+                                  "one of --cache or --arms.")
     p.add_argument("--map", required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--stride", type=int, default=1,
+                   help="Keep every STRIDE-th frame. The explorer caches are already strided to "
+                        "1227 frames over 40-500 ns, so they need the default of 1; a raw 37.5 ps "
+                        "trajectory over the same window needs 10 to match that sampling.")
     p.add_argument("--nproc", type=int, default=4)
     a = p.parse_args()
+    if bool(a.cache) == bool(a.arms):
+        p.error("give exactly one of --cache or --arms")
     rmap = json.load(open(a.map))
-    keys = sorted(os.path.basename(f)[:-4] for f in glob.glob(f"{a.cache}/*.xtc"))
-    jobs = [(a.cache, k, "LCA3S" if k.startswith("lca3s") else "LCAM", rmap) for k in keys]
+    jobs = []
+    if a.cache:
+        for k in sorted(os.path.basename(f)[:-4] for f in glob.glob(f"{a.cache}/*.xtc")):
+            jobs.append(dict(top=f"{a.cache}/{k}.pdb", traj=f"{a.cache}/{k}.xtc", key=k,
+                             lig="LCA3S" if k.startswith("lca3s") else "LCAM",
+                             rmap=rmap, stride=a.stride))
+    else:
+        for line in open(a.arms):
+            if not line.strip() or line.startswith("#"):
+                continue
+            k, lig, top, traj = line.rstrip("\n").split("\t")[:4]
+            jobs.append(dict(top=top, traj=traj, key=k, lig=lig, rmap=rmap, stride=a.stride))
     os.makedirs(a.out, exist_ok=True)
     with Pool(a.nproc) as pool:
         tabs = list(pool.imap_unordered(arm, jobs))
