@@ -1,98 +1,102 @@
 #!/usr/bin/env python3
 """Shared ligand core/tail heavy-atom split for the bile-acid feature scripts.
 
-Single source of truth for LIGAND_PATTERNS / get_tail_ordinals(), which were
-previously duplicated verbatim in water_analysis/R_score_calc.py,
-water_analysis/gate_latch_water_bridge.py, LIG_contacts/contact_type_analysis.py
-and LIG_contacts/residue_atom_split_contact.py. Four copies meant a new ligand
-or Boltz-2 batch had to be added in four places, and a pattern added to only
-some of them would make the feature families disagree about which atoms are
-"tail" without raising anything.
+Single entry point for the four feature families that need to know which ligand
+heavy atoms are the C17 side chain: water_analysis/R_score_calc.py (the
+core_tail_delta family), water_analysis/gate_latch_water_bridge.py (the
+water_bridge family), LIG_contacts/contact_type_analysis.py and
+LIG_contacts/residue_atom_split_contact.py.
+
+A hardcoded LIGAND_PATTERNS table used to live here, listing each ligand's tail
+as 0-indexed ordinal positions keyed by its exact heavy-atom element sequence.
+It was retired on 2026-12-11. The table needed one entry per ligand per Boltz-2
+prediction batch, because the same molecule comes out in a different atom order
+from different batches: it held seven entries for four chemical species, and the
+BA 228-arm set needed its own pair because the C3 oxygen moved from ordinal 17
+to 24. A ligand matching no entry raised rather than falling back, so CDCA could
+not be analysed until someone derived its ordinals by hand.
+
+ligand_roles.py now derives the split from the molecular graph: the tail is the
+largest acyclic component bonded to the steroid ring system through a
+carbon-carbon bond, which excludes the 3-hydroxyl and the 3-sulfate ester
+(both attached through an oxygen) however large they are. Nothing depends on
+atom order, and a ligand the pipeline has never seen needs no new code.
+
+The change is value-preserving on everything the table covered. For both LCAM
+and LCA3S in the BA 228-arm set the graph route returns exactly the ordinals the
+table hardcoded, {0, 1, 2, 3, 4, 5, 6}, so features rebuilt through this module
+are numerically identical to those built before it. verify_ligand_regions.py
+holds that comparison as a regression check against the retired table's values.
 
 Importing from a subdirectory script requires the repo root on sys.path:
 
     import os, sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from ligand_regions import get_tail_ordinals
+    from ligand_regions import get_tail_ordinals, heavy_atom_bonds
 """
-
-# Ligand heavy-atom split between the C20-C24 pentanoic-acid tail (side
-# chain off the steroid D-ring, ending in the carboxylate) and everything
-# else (fused 4-ring core, angular methyls, ring hydroxyls/sulfate).
-#
-# Expressed as 0-indexed ORDINAL POSITIONS in topology order, not atom
-# names: the production .itp/.gro use generic per-element names ("O", "O",
-# "C", ...), not the unique names ("O41", "C44", ...) in the standalone
-# ligand_<seq_id>.pdb used to derive this split, so name-based matching
-# would silently select the wrong atoms. Atom order is preserved between a
-# sequence's standalone PDB and its .gro, but NOT across Boltz-2 prediction
-# batches (the original 95-seq LCA cohort, the 4-sequence new-ligand test
-# batch and the 228-arm BA set each order the same LCA molecule
-# differently), and CDCA/GLCA/LCA3S are chemically distinct ligands (extra
-# ring hydroxyl, glycine conjugate, sulfate ester in place of the free
-# 3-OH, respectively).
-#
-# Each pattern was derived once from that ligand's own standalone PDB (with
-# CONECT records): prune degree-1 leaves to isolate the fused steroid-ring
-# core, then take the largest connected component off it as the tail (the
-# solvent-facing side chain; for GLCA this extends through the amide and
-# glycine conjugate, the analogous terminus once LCA's free acid becomes an
-# amide). get_tail_ordinals() checks this at runtime so a sequence matching
-# no known pattern fails loudly instead of silently mis-splitting.
-LIGAND_PATTERNS = [
-    # (label, expected_elements, tail_ordinals)
-    ('LCA (original 95-seq cohort)',
-     ['O', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 3, 4, 7, 9, 19}),
-    ('LCA (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-    ('CDCA (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-    ('GLCA (new-ligand test batch, tail includes glycine conjugate)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'N', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}),
-    ('LCA3S (new-ligand test batch)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'S', 'O', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-    # BA 228-arm set (LCAM / LCA3S). Same atom counts as the test-batch
-    # entries above but a different Boltz-2 ordering: the C3 oxygen sits at
-    # ordinal 24 rather than 17, so the test-batch patterns do not match and
-    # these cannot be folded into them. Tail is ordinals 0-6 (C21, C20, C22,
-    # C23, C24, O4A, O4) -- the five side-chain carbons followed by the two
-    # carboxylate oxygens, which lead the ordering in this batch.
-    ('LCAM (BA 228-arm set)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-    ('LCA3S (BA 228-arm set)',
-     ['C', 'C', 'C', 'C', 'C', 'O', 'O', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'O', 'S', 'O', 'O', 'O', 'C', 'C'],
-     {0, 1, 2, 3, 4, 5, 6}),
-]
+from ligand_roles import bonds_from_geometry, tail_ordinals
 
 
-def get_tail_ordinals(seq_id, got_elements):
-    """Looks up the tail-atom ordinal positions for a ligand's element order.
+def heavy_atom_bonds(top, lig_heavy_atoms, positions=None):
+    """Collects the ligand's heavy-atom bonds in ordinal space.
+
+    The graph route of get_tail_ordinals needs bonds between heavy atoms indexed
+    by their position in `lig_heavy_atoms`, not by their index in the topology.
+
+    A production topology loaded from a GROMACS .gro has no bond section, and
+    mdtraj only builds bonds from standard-residue templates, which do not cover
+    a LIG residue. The ligand then arrives with zero bonds, so `positions` is
+    used to recover the graph geometrically. Without that fallback every run
+    would quietly drop back to the role map's stored atom orderings, which is
+    exactly the brittleness this module replaced.
 
     Args:
-        seq_id (str): Sequence ID, used only in the error message.
-        got_elements (list[str]): Heavy-atom element symbols for this
-            ligand, in topology order.
+        top (mdtraj.Topology): Topology holding the ligand.
+        lig_heavy_atoms (list): The ligand's heavy atoms, in topology order, as
+            the caller will pass their element symbols to get_tail_ordinals.
+        positions: Optional (n_atoms, 3) coordinates in nanometres for one
+            frame, indexed as `lig_heavy_atoms`. Used only when the topology
+            carries no ligand bonds.
+
+    Returns:
+        list[tuple[int, int]]: Bonds as pairs of 0-indexed ordinals. Empty only
+        when the topology has no bonds and no positions were supplied, in which
+        case get_tail_ordinals falls back to the stored orderings.
+    """
+    ordinal = {a.index: o for o, a in enumerate(lig_heavy_atoms)}
+    bonds = []
+    for b in top.bonds:
+        i, j = ordinal.get(b[0].index), ordinal.get(b[1].index)
+        if i is not None and j is not None:
+            bonds.append((i, j))
+    if not bonds and positions is not None:
+        bonds = bonds_from_geometry(positions)
+    return bonds
+
+
+def get_tail_ordinals(seq_id, got_elements, bonds=None, ligand_key=None):
+    """Returns the ordinal positions of a ligand's tail heavy atoms.
+
+    Args:
+        seq_id (str): Sequence or arm id. Used to infer the ligand from its
+            prefix (lcam_, lca3s_, cdca_, glca_) and in error messages.
+        got_elements (list[str]): Heavy-atom element symbols, in topology order.
+        bonds (list[tuple[int, int]] | None): Heavy-atom bonds as ordinal pairs,
+            from heavy_atom_bonds. Supply these whenever the topology has them:
+            the graph route they enable is the one that works for a ligand or a
+            prediction batch the role map has never recorded. Without them only
+            orderings already stored in the role map resolve.
+        ligand_key (str | None): Ligand name in the role map, when the seq_id
+            prefix does not identify it.
 
     Returns:
         set[int]: Ordinal positions (0-indexed) of the tail's heavy atoms.
 
     Raises:
-        ValueError: `got_elements` doesn't match any pattern in
-            LIGAND_PATTERNS (a new ligand or a new Boltz-2 atom ordering).
+        ValueError: The ligand cannot be identified, the topology does not match
+            that ligand's SDF, or no bonds were supplied and no stored ordering
+            matches. Any of these means the split would be wrong, so this fails
+            loudly rather than silently mis-splitting the ligand.
     """
-    for label, expected, tail_ordinals in LIGAND_PATTERNS:
-        if got_elements == expected:
-            return tail_ordinals
-    known = "\n".join(f"  {label}: {pat}" for label, pat, _ in LIGAND_PATTERNS)
-    raise ValueError(
-        f"[{seq_id}] Ligand heavy-atom element order doesn't match any known "
-        f"pattern (likely a new ligand, or a new Boltz-2 batch with yet "
-        f"another atom ordering -- derive its own pattern and add it to "
-        f"LIGAND_PATTERNS).\nGot: {got_elements}\nKnown patterns:\n{known}"
-    )
+    return tail_ordinals(got_elements, bonds=bonds or None,
+                         ligand_key=ligand_key, seq_id=seq_id)

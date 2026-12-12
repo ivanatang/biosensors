@@ -40,12 +40,12 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import mdtraj as md
 import argparse
-# LIGAND_PATTERNS / get_tail_ordinals live in ligand_regions.py at the repo
+# get_tail_ordinals lives in ligand_regions.py at the repo
 # root so all four feature families share one definition; sys.path needs the
 # root because this script runs from its own subdirectory.
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from ligand_regions import get_tail_ordinals
+from ligand_regions import get_tail_ordinals, heavy_atom_bonds
 import feature_paths
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -148,12 +148,17 @@ if not lig_res:
         "Check LIG_RESNAME in the CONFIG block.")
 
 # Ligand heavy atoms, in topology order, optionally restricted to the
-# core or tail region by ordinal position (see LIGAND_PATTERNS above).
+# core or tail region by the chemistry-derived split (see ligand_roles.py).
 lig_heavy_atoms_all = [a for r in lig_res for a in r.atoms if a.element.symbol != 'H']
 
 if ligand_region != "whole":
     got_elements = [a.element.symbol for a in lig_heavy_atoms_all]
-    tail_ordinals = get_tail_ordinals(seq_id, got_elements)
+    # Pass the bond graph so the split is derived from chemistry rather than
+    # from a stored atom ordering; this is what lets a new ligand through.
+    bonds = heavy_atom_bonds(
+        top, lig_heavy_atoms_all,
+        positions=traj.xyz[0, [a.index for a in lig_heavy_atoms_all]])
+    tail_ordinals = get_tail_ordinals(seq_id, got_elements, bonds=bonds)
     if ligand_region == "core":
         lig_heavy_atoms_all = [a for i, a in enumerate(lig_heavy_atoms_all)
                                 if i not in tail_ordinals]

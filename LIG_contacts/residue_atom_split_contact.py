@@ -102,11 +102,11 @@ STRIDE          = 1
 
 BACKBONE_ATOM_NAMES = {"N", "CA", "C", "O"}
 
-# LIGAND_PATTERNS / get_tail_ordinals live in ligand_regions.py at the repo
+# get_tail_ordinals lives in ligand_regions.py at the repo
 # root so all four feature families share one definition; sys.path needs the
 # root because this script runs from its own subdirectory.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from ligand_regions import get_tail_ordinals
+from ligand_regions import get_tail_ordinals, heavy_atom_bonds
 import feature_paths
 
 
@@ -166,12 +166,15 @@ def load_trajectory(seq_id, start_ps, end_ps):
     return traj
 
 
-def get_ligand_atoms(top, seq_id, ligand_region):
+def get_ligand_atoms(top, seq_id, ligand_region, positions=None):
     """Gets ligand heavy-atom indices, optionally restricted to a region.
 
     Args:
         top (mdtraj.Topology): Trajectory topology.
         seq_id (str): Sequence identifier, used in error messages.
+        positions: Optional (n_atoms, 3) coordinates in nanometres for one
+            frame of the whole system, used to recover ligand bonds when the
+            topology has none (see ligand_regions.heavy_atom_bonds).
         ligand_region (str): "whole", "core", or "tail"; see
             get_tail_ordinals.
 
@@ -193,7 +196,13 @@ def get_ligand_atoms(top, seq_id, ligand_region):
 
     if ligand_region != "whole":
         got_elements = [a.element.symbol for a in lig_heavy_atoms_all]
-        tail_ordinals = get_tail_ordinals(seq_id, got_elements)
+        # Pass the bond graph so the split is derived from chemistry rather than
+        # from a stored atom ordering; this is what lets a new ligand through.
+        bonds = heavy_atom_bonds(
+            top, lig_heavy_atoms_all,
+            positions=None if positions is None else
+            positions[[a.index for a in lig_heavy_atoms_all]])
+        tail_ordinals = get_tail_ordinals(seq_id, got_elements, bonds=bonds)
         if ligand_region == "core":
             lig_heavy_atoms_all = [a for i, a in enumerate(lig_heavy_atoms_all)
                                     if i not in tail_ordinals]
@@ -296,7 +305,8 @@ def main():
     traj = load_trajectory(seq_id, start_ps, end_ps)
     top  = traj.topology
 
-    lig_atoms = get_ligand_atoms(top, seq_id, ligand_region)
+    lig_atoms = get_ligand_atoms(top, seq_id, ligand_region,
+                                 positions=traj.xyz[0])
     print(f"[{seq_id}] Ligand '{LIGAND_RESNAME}': {len(lig_atoms)} heavy atoms "
           f"(region={ligand_region})")
 

@@ -26,7 +26,13 @@ periodic=True, which handles this repo's triclinic (dodecahedron) boxes
 correctly. Occupancy numbers computed before this fix should be treated
 as underestimates until recomputed; a Binder-vs-FP comparison's direction
 is plausibly still valid since both groups would be similarly affected,
-but that has NOT been separately confirmed.
+but that has NOT been separately confirmed. The only pre-fix aggregates in
+the repo (gate_latch_bridge_all_40_500ns_core.csv and its binder_vs_fp
+stats file) were removed rather than recomputed: nothing read them, and
+95 of their 194 standard-run trajectories are no longer on Alpine (only
+OneDrive). gate_latch_bridge_all_0_500ns_core.csv is the canonical
+post-fix window, and is what the feature tables use. Per-sequence 40-500
+CSVs left in the archive/scratch run dirs are also pre-fix.
 
 Two related but distinct bridge definitions are computed per frame, both
 using the same 4 Angstrom heavy-atom cutoff R_score_calc.py uses for its
@@ -73,12 +79,12 @@ Usage:
 
 import os
 import argparse
-# LIGAND_PATTERNS / get_tail_ordinals live in ligand_regions.py at the repo
+# get_tail_ordinals lives in ligand_regions.py at the repo
 # root so all four feature families share one definition; sys.path needs the
 # root because this script runs from its own subdirectory.
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from ligand_regions import get_tail_ordinals
+from ligand_regions import get_tail_ordinals, heavy_atom_bonds
 import feature_paths
 import numpy as np
 import pandas as pd
@@ -176,7 +182,12 @@ def main():
 
     if ligand_region != "whole":
         got = [a.element.symbol for a in lig_heavy_atoms_all]
-        tail_ordinals = get_tail_ordinals(seq_id, got)
+        # Pass the bond graph so the split is derived from chemistry rather than
+        # from a stored atom ordering; this is what lets a new ligand through.
+        bonds = heavy_atom_bonds(
+            top, lig_heavy_atoms_all,
+            positions=traj.xyz[0, [a.index for a in lig_heavy_atoms_all]])
+        tail_ordinals = get_tail_ordinals(seq_id, got, bonds=bonds)
         if ligand_region == "core":
             lig_heavy_atoms_all = [a for i, a in enumerate(lig_heavy_atoms_all)
                                     if i not in tail_ordinals]
