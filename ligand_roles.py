@@ -124,6 +124,57 @@ def side_chain_sdf_indices(mol) -> set:
     return set(max(candidates, key=len))
 
 
+def _entry(ligand_key: str, role_map: dict = None) -> dict:
+    """Returns one ligand's role-map entry.
+
+    Args:
+        ligand_key: Ligand name in the role map.
+        role_map: Parsed role map. Loaded from the default path when omitted.
+
+    Returns:
+        The entry dict for that ligand.
+
+    Raises:
+        SystemExit: If the ligand is absent, since guessing the split is exactly
+            what this module exists to remove.
+    """
+    rmap = role_map or load_role_map()
+    if ligand_key not in rmap["ligands"]:
+        raise SystemExit(
+            f"\n{ligand_key!r} is not in the role map (has "
+            f"{sorted(rmap['ligands'])}). Add its SDF to "
+            "role_features_test/build_role_map.py, rebuild the map, then run "
+            "cache_role_map_graphs.py.")
+    return rmap["ligands"][ligand_key]
+
+
+def _ligand_graph(ligand_key: str, role_map: dict = None):
+    """Returns a ligand's heavy-atom elements and bonds in SDF index space.
+
+    Read from the role map, which cache_role_map_graphs.py bakes them into. The
+    SDFs are in .gitignore and so are absent from the Alpine checkout, and the
+    analysis scripts that need this otherwise require only mdtraj, so reading a
+    structure file or importing RDKit here would break deployment.
+
+    Args:
+        ligand_key: Ligand name in the role map.
+        role_map: Parsed role map. Loaded from the default path when omitted.
+
+    Returns:
+        tuple: (elements, bonds) with bonds as (i, j) SDF index pairs.
+
+    Raises:
+        SystemExit: If the cached graph is missing from the map.
+    """
+    entry = _entry(ligand_key, role_map)
+    if "bonds" not in entry or "elements" not in entry:
+        raise SystemExit(
+            f"\nThe role map has no cached bond graph for {ligand_key}. Run "
+            "cache_role_map_graphs.py where the ligand SDFs are available and "
+            "commit the updated role_map.json.")
+    return list(entry["elements"]), [tuple(b) for b in entry["bonds"]]
+
+
 def side_chain_positions(ligand_key: str, role_map: dict = None) -> set:
     """Returns the shared-scaffold positions that make up a ligand's side chain.
 
@@ -140,27 +191,15 @@ def side_chain_positions(ligand_key: str, role_map: dict = None) -> set:
         The set of position labels belonging to the side chain.
 
     Raises:
-        SystemExit: If the ligand is absent from the role map, or its SDF cannot
-            be read, since guessing the split is what this module removes.
+        SystemExit: If the ligand is absent, or the map has no cached side chain.
     """
-    from rdkit import Chem
-
-    rmap = role_map or load_role_map()
-    if ligand_key not in rmap["ligands"]:
+    entry = _entry(ligand_key, role_map)
+    if "side_chain_positions" not in entry:
         raise SystemExit(
-            f"\n{ligand_key!r} is not in the role map (has "
-            f"{sorted(rmap['ligands'])}). Add its SDF to "
-            "role_features_test/build_role_map.py and rebuild the map.")
-    entry = rmap["ligands"][ligand_key]
-    sdf = entry["sdf"]
-    if not os.path.isabs(sdf):
-        sdf = os.path.join(os.path.dirname(ROLE_MAP_PATH), "..", sdf)
-    mol = Chem.MolFromMolFile(os.path.normpath(sdf), removeHs=True)
-    if mol is None:
-        raise SystemExit(f"\nCould not read {ligand_key} SDF at {sdf}.")
-    chain = side_chain_sdf_indices(mol)
-    rec = entry["by_sdf_index"]
-    return {rec[str(i)]["position"] for i in chain}
+            f"\nThe role map has no cached side chain for {ligand_key}. Run "
+            "cache_role_map_graphs.py where the ligand SDFs are available and "
+            "commit the updated role_map.json.")
+    return set(entry["side_chain_positions"])
 
 
 def _ordinal_to_sdf(elements, bonds, ligand_key, rmap):
@@ -181,13 +220,8 @@ def _ordinal_to_sdf(elements, bonds, ligand_key, rmap):
     """
     import networkx as nx
     from networkx.algorithms.isomorphism import GraphMatcher, categorical_node_match
-    from rdkit import Chem
 
-    entry = rmap["ligands"][ligand_key]
-    sdf = entry["sdf"]
-    if not os.path.isabs(sdf):
-        sdf = os.path.normpath(os.path.join(os.path.dirname(ROLE_MAP_PATH), "..", sdf))
-    mol = Chem.MolFromMolFile(sdf, removeHs=True)
+    sdf_elements, sdf_bonds = _ligand_graph(ligand_key, rmap)
 
     g_top = nx.Graph()
     for o, el in enumerate(elements):
@@ -195,23 +229,24 @@ def _ordinal_to_sdf(elements, bonds, ligand_key, rmap):
     g_top.add_edges_from(bonds)
 
     g_sdf = nx.Graph()
-    for a in mol.GetAtoms():
-        g_sdf.add_node(a.GetIdx(), el=a.GetSymbol())
-    for b in mol.GetBonds():
-        g_sdf.add_edge(b.GetBeginAtomIdx(), b.GetEndAtomIdx())
+    for i, el in enumerate(sdf_elements):
+        g_sdf.add_node(i, el=el)
+    g_sdf.add_edges_from(sdf_bonds)
 
     gm = GraphMatcher(g_top, g_sdf, node_match=categorical_node_match("el", None))
     if not gm.is_isomorphic():
         raise ValueError(
-            f"topology graph ({len(elements)} heavy atoms) is not isomorphic to "
-            f"the {ligand_key} SDF ({mol.GetNumAtoms()} atoms)")
+            f"topology graph ({len(elements)} heavy atoms, {len(bonds)} bonds) "
+            f"is not isomorphic to the {ligand_key} reference graph "
+            f"({len(sdf_elements)} atoms, {len(sdf_bonds)} bonds)")
     return dict(gm.mapping)
 
 
 BOND_CUTOFF_NM = 0.19
 
 
-def bonds_from_geometry(positions, elements=None, cutoff_nm: float = BOND_CUTOFF_NM):
+def bonds_from_geometry(positions, elements=None, cutoff_nm: float = BOND_CUTOFF_NM,
+                        box=None):
     """Infers heavy-atom bonds from one frame's coordinates.
 
     GROMACS .gro files carry no bond section, and mdtraj only builds bonds from
@@ -228,23 +263,55 @@ def bonds_from_geometry(positions, elements=None, cutoff_nm: float = BOND_CUTOFF
     against the real bond records in verify_ligand_regions.py rather than
     trusted on that argument alone.
 
+    A molecule that straddles a periodic boundary has its two halves at opposite
+    edges of the box, so plain distances put them tens of nanometres apart and
+    the graph comes out in pieces. This is not rare: of the two production
+    frames first checked, the LCA-3-S one was split. Passing `box` applies the
+    minimum-image convention, which stitches it back together without needing
+    the trajectory unwrapped first.
+
+    These systems are solvated in a rhombic dodecahedron (box angles 60/60/90),
+    so the per-axis wrap that works for a rectangular cell is wrong here: it
+    silently lost three ring bonds on the first production frame tried, turning
+    a four-ring steroid into a one-ring graph. Pass the full 3x3 cell vectors
+    and the search below covers the neighbouring images properly.
+
     Args:
         positions: (n_atoms, 3) coordinates in nanometres, one frame.
         elements: Unused, accepted so callers can pass what they already have.
         cutoff_nm: Maximum separation counted as a bond.
+        box: Optional unit cell in nanometres, either (3,) lengths for a
+            rectangular cell or (3, 3) cell vectors as rows, which is what any
+            non-rectangular cell needs. Supply it whenever it is available;
+            without it a ligand split across a periodic boundary raises.
 
     Returns:
         list[tuple[int, int]]: Bonds as ordinal pairs, i < j.
 
     Raises:
         ValueError: If any atom ends up with no bond at all, which means the
-            coordinates are not a single intact molecule (a periodic-image
-            split, or the wrong atom selection).
+            coordinates are not a single intact molecule (a periodic-image split
+            with no box supplied, or the wrong atom selection).
     """
     import numpy as np
 
     x = np.asarray(positions, dtype=float)
-    d = np.linalg.norm(x[:, None, :] - x[None, :, :], axis=-1)
+    delta = x[:, None, :] - x[None, :, :]
+    if box is not None:
+        b = np.asarray(box, dtype=float)
+        if b.shape == (3,):
+            b = np.diag(b)
+        if b.shape != (3, 3):
+            raise ValueError(f"box must be (3,) lengths or (3, 3) vectors, got {b.shape}")
+        # Try every neighbouring image and keep the shortest separation. A direct
+        # per-axis wrap is only valid for a rectangular cell; this is correct for
+        # any cell, and 27 candidates is nothing for a 30-atom ligand.
+        shifts = np.array([[i, j, k] for i in (-1, 0, 1)
+                           for j in (-1, 0, 1) for k in (-1, 0, 1)]) @ b
+        cand = delta[None, :, :, :] - shifts[:, None, None, :]
+        delta = np.take_along_axis(
+            cand, np.linalg.norm(cand, axis=-1).argmin(0)[None, :, :, None], axis=0)[0]
+    d = np.linalg.norm(delta, axis=-1)
     np.fill_diagonal(d, np.inf)
     i, j = np.where(d < cutoff_nm)
     bonds = sorted({(int(a), int(b)) for a, b in zip(i, j) if a < b})
@@ -254,10 +321,12 @@ def bonds_from_geometry(positions, elements=None, cutoff_nm: float = BOND_CUTOFF
         degree[b] += 1
     orphans = [int(k) for k in np.where(degree == 0)[0]]
     if orphans:
+        hint = ("" if box is not None else
+                " Pass box=<unit-cell vectors> so the minimum-image convention "
+                "can reconnect a molecule split across a periodic boundary.")
         raise ValueError(
             f"atoms {orphans} have no bond within {cutoff_nm} nm, so these "
-            "coordinates are not one intact molecule. Unwrap the ligand across "
-            "periodic boundaries before inferring bonds.")
+            f"coordinates are not one intact molecule.{hint}")
     return bonds
 
 

@@ -157,7 +157,8 @@ if ligand_region != "whole":
     # from a stored atom ordering; this is what lets a new ligand through.
     bonds = heavy_atom_bonds(
         top, lig_heavy_atoms_all,
-        positions=traj.xyz[0, [a.index for a in lig_heavy_atoms_all]])
+        positions=traj.xyz[0, [a.index for a in lig_heavy_atoms_all]],
+        box=None if traj.unitcell_vectors is None else traj.unitcell_vectors[0])
     tail_ordinals = get_tail_ordinals(seq_id, got_elements, bonds=bonds)
     if ligand_region == "core":
         lig_heavy_atoms_all = [a for i, a in enumerate(lig_heavy_atoms_all)

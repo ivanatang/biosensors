@@ -37,7 +37,7 @@ Importing from a subdirectory script requires the repo root on sys.path:
 from ligand_roles import bonds_from_geometry, tail_ordinals
 
 
-def heavy_atom_bonds(top, lig_heavy_atoms, positions=None):
+def heavy_atom_bonds(top, lig_heavy_atoms, positions=None, box=None):
     """Collects the ligand's heavy-atom bonds in ordinal space.
 
     The graph route of get_tail_ordinals needs bonds between heavy atoms indexed
@@ -57,6 +57,9 @@ def heavy_atom_bonds(top, lig_heavy_atoms, positions=None):
         positions: Optional (n_atoms, 3) coordinates in nanometres for one
             frame, indexed as `lig_heavy_atoms`. Used only when the topology
             carries no ligand bonds.
+        box: Optional (3,) unit-cell lengths in nanometres, so a ligand split
+            across a periodic boundary still resolves. Production frames do
+            contain such ligands, so pass this whenever it is available.
 
     Returns:
         list[tuple[int, int]]: Bonds as pairs of 0-indexed ordinals. Empty only
@@ -70,7 +73,7 @@ def heavy_atom_bonds(top, lig_heavy_atoms, positions=None):
         if i is not None and j is not None:
             bonds.append((i, j))
     if not bonds and positions is not None:
-        bonds = bonds_from_geometry(positions)
+        bonds = bonds_from_geometry(positions, box=box)
     return bonds
 
 

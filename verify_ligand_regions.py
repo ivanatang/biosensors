@@ -21,6 +21,7 @@ Usage:
     python verify_ligand_regions.py --topology run.tpr --seq_id lcam_rs0007
 """
 import argparse
+import os
 import sys
 
 from ligand_roles import (load_role_map, side_chain_sdf_indices,
@@ -67,10 +68,20 @@ def check_sdf_route(rmap):
         bool: True if every ligand's graph-derived side chain matches the
         component found directly on its SDF.
     """
-    from rdkit import Chem
+    try:
+        from rdkit import Chem
+    except ImportError:
+        print("== graph route, ligand SDF as topology: SKIPPED (no RDKit) ==")
+        return True
     ok = True
     print("== graph route, ligand SDF as topology ==")
     for key, v in rmap["ligands"].items():
+        # .sdf is gitignored, so the Alpine checkout has no ligand structures.
+        # The runtime does not need them (the graph is cached in the role map);
+        # only this local cross-check against the original files does.
+        if not os.path.exists(v["sdf"]):
+            print(f"  {key:<6} SKIPPED, {v['sdf']} not present here")
+            continue
         mol = Chem.MolFromMolFile(v["sdf"], removeHs=True)
         elements = [a.GetSymbol() for a in mol.GetAtoms()]
         bonds = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()]
@@ -139,7 +150,9 @@ def check_topology(path, seq_id, rmap):
     # the recorded bonds exactly rather than only that it gives the right answer.
     traj = md.load(path)
     xyz = traj.xyz[0, [a.index for a in heavy]]
-    geo = bonds_from_geometry(xyz)
+    box = None if traj.unitcell_vectors is None else traj.unitcell_vectors[0]
+    geo = bonds_from_geometry(xyz, box=box)
+    print(f"  unit cell vectors: {'none' if box is None else box.round(2).tolist()}")
     if bonds:
         same = {tuple(sorted(b)) for b in bonds} == {tuple(sorted(b)) for b in geo}
         ok &= same

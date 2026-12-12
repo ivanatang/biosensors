@@ -166,7 +166,7 @@ def load_trajectory(seq_id, start_ps, end_ps):
     return traj
 
 
-def get_ligand_atoms(top, seq_id, ligand_region, positions=None):
+def get_ligand_atoms(top, seq_id, ligand_region, positions=None, box=None):
     """Gets ligand heavy-atom indices, optionally restricted to a region.
 
     Args:
@@ -201,7 +201,7 @@ def get_ligand_atoms(top, seq_id, ligand_region, positions=None):
         bonds = heavy_atom_bonds(
             top, lig_heavy_atoms_all,
             positions=None if positions is None else
-            positions[[a.index for a in lig_heavy_atoms_all]])
+            positions[[a.index for a in lig_heavy_atoms_all]], box=box)
         tail_ordinals = get_tail_ordinals(seq_id, got_elements, bonds=bonds)
         if ligand_region == "core":
             lig_heavy_atoms_all = [a for i, a in enumerate(lig_heavy_atoms_all)
@@ -305,8 +305,9 @@ def main():
     traj = load_trajectory(seq_id, start_ps, end_ps)
     top  = traj.topology
 
-    lig_atoms = get_ligand_atoms(top, seq_id, ligand_region,
-                                 positions=traj.xyz[0])
+    lig_atoms = get_ligand_atoms(
+        top, seq_id, ligand_region, positions=traj.xyz[0],
+        box=None if traj.unitcell_vectors is None else traj.unitcell_vectors[0])
     print(f"[{seq_id}] Ligand '{LIGAND_RESNAME}': {len(lig_atoms)} heavy atoms "
           f"(region={ligand_region})")
 
