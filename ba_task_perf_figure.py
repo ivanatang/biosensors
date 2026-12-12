@@ -45,7 +45,7 @@ TASK_ORDER = ["lca95", "lcam", "lca3s", "pooled"]
 
 BAR_METRICS = [("accuracy", "Accuracy"), ("balanced_accuracy", "Balanced\naccuracy"),
                ("precision", "Precision"), ("recall", "Recall"), ("f1", "F1"),
-               ("auc_oof", "ROC AUC"), ("ap_oof", "Avg\nprecision")]
+               ("auc_oof", "ROC AUC")]
 
 GRID = np.linspace(0.0, 1.0, 201)
 THRESHOLDS = np.linspace(0.05, 0.95, 91)
@@ -62,6 +62,9 @@ def parse_args():
     p.add_argument("--eval_prefix", default="analysis/ML/task_perf/ba_task_perf",
                    help="Prefix ba_task_perf_eval.py wrote its tables under.")
     p.add_argument("--out", default="analysis/ML/ba_task_perf_280.png")
+    p.add_argument("--bars_out", default="analysis/ML/ba_task_perf_280_bars.png",
+                   help="Standalone version of the metric bar panel, for slides "
+                        "where the six-panel figure is too dense to read.")
     return p.parse_args()
 
 
@@ -180,13 +183,27 @@ def panel_curves(ax, oof, tasks, kind, summ):
     ax.grid(True, alpha=0.4)
 
 
-def panel_bars(ax, summ, tasks):
+def panel_bars(ax, summ, tasks, value_rotation: int = 90, value_fontsize: float = 7.0,
+               label_fontsize: float = 8.0, legend_ncol: int = 2,
+               legend_fontsize: float = 7.5, ylim_top: float = 1.32):
     """Draws grouped metric bars, one cluster per metric and one bar per task.
+
+    Each bar is annotated with its own value, placed clear of the error bar so
+    the number and the spread stay legible together. The headroom above 1.0 is
+    there for those labels and the legend, not because any metric can exceed 1.
 
     Args:
         ax: Axes to draw on.
         summ: Per-task summary table with <metric>_mean and _std columns.
         tasks: Task keys in display order.
+        value_rotation: Degrees to rotate the printed values. 90 for the narrow
+            panel in the six-panel figure, 0 when the plot has a figure to itself.
+        value_fontsize: Point size of the printed values.
+        label_fontsize: Point size of the metric tick labels.
+        legend_ncol: Legend columns.
+        legend_fontsize: Point size of the legend text.
+        ylim_top: Top of the y axis. Only as much headroom as the value labels
+            and the legend need; no metric here can exceed 1.
     """
     n = len(tasks)
     width = 0.8 / n
@@ -194,17 +211,22 @@ def panel_bars(ax, summ, tasks):
     for i, t in enumerate(tasks):
         vals = [summ.loc[t, f"{k}_mean"] for k, _ in BAR_METRICS]
         errs = [summ.loc[t, f"{k}_std"] for k, _ in BAR_METRICS]
-        ax.bar(x + (i - (n - 1) / 2) * width, vals, width, yerr=errs, capsize=2.5,
-               color=TASK_COLOR[t], label=TASK_LABEL[t],
-               error_kw=dict(lw=1, ecolor="black"))
+        pos = x + (i - (n - 1) / 2) * width
+        ax.bar(pos, vals, width, yerr=errs, capsize=2.5, color=TASK_COLOR[t],
+               label=TASK_LABEL[t], error_kw=dict(lw=1, ecolor="black"))
+        for xp, v, e in zip(pos, vals, errs):
+            ax.text(xp, v + e + 0.015, f"{v:.3f}", ha="center", va="bottom",
+                    rotation=value_rotation, fontsize=value_fontsize,
+                    color="black")
     ax.set_xticks(x)
-    ax.set_xticklabels([lab for _, lab in BAR_METRICS], fontsize=8)
+    ax.set_xticklabels([lab for _, lab in BAR_METRICS], fontsize=label_fontsize)
     ax.set_ylabel("Score")
-    ax.set_ylim(0, 1.28)
+    ax.set_ylim(0, ylim_top)
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.set_title("Classification metrics by task\n"
                  "(threshold metrics at p = 0.5, bars = 1 SD over 20 seeds)")
-    ax.legend(loc="upper center", ncol=2, fontsize=7.5, framealpha=0.95)
+    ax.legend(loc="upper center", ncol=legend_ncol, fontsize=legend_fontsize,
+              framealpha=0.95)
     ax.grid(True, alpha=0.4, axis="y")
 
 
@@ -338,6 +360,26 @@ def main():
         fontsize=12)
     fig.savefig(args.out, dpi=300)
     print(f"wrote {args.out}")
+    plt.close(fig)
+
+    # Same panel, same numbers, its own figure. The wider axes fit horizontal
+    # value labels and a single-row legend, so nothing is rotated or abbreviated.
+    # 14 inches wide so a horizontal "0.736" fits inside one bar's share of a
+    # metric group; at 11 inches neighbouring labels of similar height collided.
+    bars = plt.figure(figsize=(14, 7), constrained_layout=True)
+    bax = bars.add_subplot(111)
+    panel_bars(bax, summ, tasks, value_rotation=0, value_fontsize=9,
+               label_fontsize=11, legend_ncol=4, legend_fontsize=10,
+               ylim_top=1.18)
+    bax.set_title("Generalizable PYR1 bile-acid binder model: classification "
+                  "metrics by task\n"
+                  "7-fold StratifiedGroupKFold, sequence clusters at 0.875 "
+                  "identity, 20 seeds, grouped out-of-fold\n"
+                  "(threshold metrics at p = 0.5, error bars = 1 SD over seeds)",
+                  fontsize=11)
+    bars.savefig(args.bars_out, dpi=300)
+    print(f"wrote {args.bars_out}")
+    plt.close(bars)
     cols = ["n_arms", "n_binders", "n_features", "auc_oof_mean", "ap_oof_mean",
             "accuracy_mean", "balanced_accuracy_mean", "precision_mean",
             "recall_mean", "f1_mean", "auc_folds_used_mean"]
