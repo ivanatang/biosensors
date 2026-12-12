@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Assembles the binding-mechanism figure from the PyMOL panels and the data.
+
+The structures say what the poses look like; the bars underneath say how often
+each pose actually does the thing it appears to do, across all 280 arms. A
+single rendered frame can show anything, so no claim in the caption rests on
+the pictures alone.
+
+Four poses are shown, chosen to span the mechanism:
+    LCA-3-S upright   the sulfate anchored on the latch, the decisive case
+    LCA upright       the same geometry with only a 3-hydroxyl to offer
+    LCA flipped       the tail carboxylate at the site, the 3-OH pointing down
+    LCA-3-S flipped   the one arm in the cohort where the sulfate points down
+
+Usage:
+    python pymol_renders/ba_mechanism_figure.py --png_dir pymol_renders/mechanism_png \
+        --out analysis/ML/ba_binding_mechanism.png
+"""
+import argparse
+import json
+import os
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.image as mpimg
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+C_NUC = "#FFB000"
+C_TAIL = "#DC267F"
+C_GATE = "#FE6100"
+C_LATCH = "#785EF0"
+
+# Panel key: (arm, heading, the one-line mechanism claim).
+PANELS = [
+    ("lca3s_1047", "LCA-3-S, upright",
+     "sulfate up, anchored on Arg116"),
+    ("lcam_1047", "LCA, upright",
+     "3-hydroxyl up, one weak donor"),
+    ("lcam_0973", "LCA, flipped",
+     "carboxylate up, 3-OH points down"),
+    ("lca3s_0739", "LCA-3-S, flipped",
+     "the only one: sulfate points down"),
+]
+
+# Cohort strata for the bars, as (label, ligand prefix, flipped?, binder?).
+# None means "do not filter on this".
+STRATA = [
+    ("LCA-3-S\nupright\nbinder", "lca3s", False, 1),
+    ("LCA\nupright\nbinder", "lcam", False, 1),
+    ("LCA\nflipped\nbinder", "lcam", True, 1),
+    ("LCA-3-S\nflipped\n(all 9)", "lca3s", True, None),
+    ("all\nnonbinders", None, None, 0),
+]
+STRATUM_COLOR = [C_NUC, "#648FFF", C_TAIL, "#FE6100", "#9E9E9E"]
+
+# The four quantities that separate the two poses mechanically, rather than the
+# four that best separate binders from nonbinders. Scale turns a role-feature
+# occupancy fraction into a percentage; fmt controls the printed value.
+BARS = [
+    ("d_sc", "Carboxylate or head group to\nArg116 side chain (% frames)",
+     100.0, "{:.0f}"),
+    ("w_latch_donor", "Donor-mediated water bridge\nto the latch (% frames)",
+     100.0, "{:.1f}"),
+    ("n_saltbridges_gt50pct", "Salt bridges held above\n50% occupancy (count)",
+     1.0, "{:.2f}"),
+    ("Gate (r84-90) SD (A)", "Gate 84-90 fluctuation\n(SD, A)", 1.0, "{:.3f}"),
+]
+
+
+def parse_args():
+    """Parses CLI args.
+
+    Returns:
+        argparse.Namespace: Parsed arguments.
+    """
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--png_dir", default="pymol_renders/mechanism_png")
+    p.add_argument("--frames_json", default="pymol_renders/mechanism_frames/frames.json")
+    p.add_argument("--ba_table", default="ba_500ns_feat_table_280_orient.csv")
+    p.add_argument("--role_csv", default="role_features_test/role_features_per_arm_280.csv")
+    p.add_argument("--out", default="analysis/ML/ba_binding_mechanism.png")
+    return p.parse_args()
+
+
+def load_cohort(ba_table: str, role_csv: str) -> pd.DataFrame:
+    """Joins the feature table to the per-arm role table.
+
+    Args:
+        ba_table: Bile-acid feature table CSV.
+        role_csv: Per-arm role feature CSV.
+
+    Returns:
+        DataFrame with one row per arm, carrying ligand and pose columns.
+    """
+    d = pd.read_csv(ba_table)
+    d["arm"] = d["name"].str.split("_").str[:2].str.join("_")
+    r = pd.read_csv(role_csv)
+    m = d.merge(r, left_on="arm", right_on="key")
+    m["lig"] = np.where(m["arm"].str.startswith("lca3s"), "lca3s", "lcam")
+    m["flipped"] = m["orient_tail"] > 0.5
+    return m
+
+
+def stratum_rows(m: pd.DataFrame, lig, flipped, label) -> pd.DataFrame:
+    """Selects the arms of one stratum.
+
+    Args:
+        m: Joined cohort table.
+        lig: Ligand prefix "lcam" or "lca3s", or None for both.
+        flipped: True, False, or None to ignore pose.
+        label: Corrected binder label to match, or None to ignore it.
+
+    Returns:
+        The matching rows.
+    """
+    q = pd.Series(True, index=m.index)
+    if lig is not None:
+        q &= (m["lig"] == lig)
+    if flipped is not None:
+        q &= (m["flipped"] == flipped)
+    if label is not None:
+        q &= (m["Label_corr"] == label)
+    return m[q]
+
+
+def panel_structure(ax, png: str, heading: str, claim: str, info: dict):
+    """Draws one rendered pose with its heading and measured distances.
+
+    Args:
+        ax: Axes to draw on.
+        png: Path to the rendered PNG, or a missing path.
+        heading: Short panel heading.
+        claim: One-line mechanism claim.
+        info: That arm's frame record, or an empty dict if unavailable.
+    """
+    ax.axis("off")
+    if os.path.exists(png):
+        ax.imshow(mpimg.imread(png))
+    else:
+        ax.text(0.5, 0.5, "render unavailable\n(cache not retrieved)",
+                ha="center", va="center", fontsize=10, color="#B00020",
+                transform=ax.transAxes)
+    sub = claim
+    if info:
+        sub += (f"\nnucleus {info['d_nuc']:.1f} A / tail {info['d_tail']:.1f} A "
+                f"from site\nat the site in {info['frac_engaged']:.0%} of frames")
+    ax.set_title(f"{heading}\n{sub}", fontsize=9)
+
+
+def panel_bar(ax, m: pd.DataFrame, col: str, label: str, scale: float, fmt: str):
+    """Draws one quantity across the cohort strata.
+
+    Args:
+        ax: Axes to draw on.
+        m: Joined cohort table.
+        col: Column to summarise.
+        label: Y-axis label.
+        scale: Multiplier, for turning an occupancy fraction into a percentage.
+        fmt: Format string for the printed value, so a count and a 0.06 A
+            fluctuation are not both rounded to one decimal.
+    """
+    means, errs, names, ns = [], [], [], []
+    for nm, lig, flipped, lab in STRATA:
+        rows = stratum_rows(m, lig, flipped, lab)[col] * scale
+        means.append(rows.mean())
+        errs.append(rows.std())
+        names.append(nm)
+        ns.append(len(rows))
+    x = np.arange(len(names))
+    ax.bar(x, means, 0.68, yerr=errs, capsize=3, color=STRATUM_COLOR,
+           error_kw=dict(lw=1, ecolor="black"))
+    top = max(mu + e for mu, e in zip(means, errs))
+    for xi, v, e, n in zip(x, means, errs, ns):
+        ax.text(xi, v + e + top * 0.03, fmt.format(v) + f"\nn={n}", ha="center",
+                va="bottom", fontsize=7.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels(names, fontsize=7.5)
+    ax.set_ylabel(label, fontsize=9)
+    # A percentage cannot exceed 100, so the headroom for the printed labels is
+    # taken from the axis rather than by letting an SD push the limit past it.
+    ax.set_ylim(0, min(top * 1.42, 100.0) if scale == 100.0 else top * 1.42)
+    ax.grid(True, alpha=0.4, axis="y")
+
+
+def main():
+    """Builds the combined structural and quantitative mechanism figure."""
+    args = parse_args()
+    m = load_cohort(args.ba_table, args.role_csv)
+    frames = {}
+    if os.path.exists(args.frames_json):
+        frames = json.load(open(args.frames_json))
+
+    fig = plt.figure(figsize=(17, 11.5), constrained_layout=True)
+    gs = fig.add_gridspec(3, 4, height_ratios=[1.5, 1.0, 0.17])
+    for i, (arm, heading, claim) in enumerate(PANELS):
+        panel_structure(fig.add_subplot(gs[0, i]), f"{args.png_dir}/{arm}.png",
+                        heading, claim, frames.get(arm, {}))
+    for j, (col, label, scale, fmt) in enumerate(BARS):
+        panel_bar(fig.add_subplot(gs[1, j]), m, col, label, scale, fmt)
+
+    note = fig.add_subplot(gs[2, :])
+    note.axis("off")
+    note.text(
+        0.0, 1.0,
+        "Structures   gold = polar atoms of the steroid nucleus (LCA 3-hydroxyl, "
+        "LCA-3-S 3-sulfate)   magenta = tail carboxylate   orange = gate 84-90, "
+        "sphere is Pro88 O   purple = latch 114-118, sphere is Arg116 N   "
+        "dashes = contact under 4 A in the frame shown.\n"
+        "Frames are not hand-picked: of the frames where the nearer end sits "
+        "within 4 A of the site, the one drawn is nearest that arm's own median "
+        "(nucleus, tail) distance pair, so the pose is typical of its run.\n"
+        "Bars   all 280 arms, not just the four drawn; error bars are 1 SD across "
+        "arms in the stratum. The donor-mediated route is exactly zero for every "
+        "flipped arm because a carboxylate is acceptor-only, so a water bound to "
+        "it has no hydrogen left for the latch.",
+        va="top", ha="left", fontsize=8.5, transform=note.transAxes)
+
+    fig.suptitle(
+        "Two binding mechanisms in one pocket: upright arms bind at two points "
+        "(head group on the latch, carboxylate anchored below), flipped arms bind "
+        "at one\n"
+        "Site is the midpoint of Pro88 O and Arg116 N. All four poses are "
+        "superposed on one shared reference core, so the panels share a camera "
+        "and differ only in the pose.",
+        fontsize=12.5)
+    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    fig.savefig(args.out, dpi=300)
+    print(f"wrote {args.out}")
+
+    for col, label, scale, _fmt in BARS:
+        print(f"\n{col}")
+        for (nm, lig, flipped, lab) in STRATA:
+            r = stratum_rows(m, lig, flipped, lab)[col] * scale
+            print(f"   {nm.replace(chr(10), ' '):28s} n={len(r):3d}  "
+                  f"{r.mean():7.2f} +/- {r.std():6.2f}")
+
+
+if __name__ == "__main__":
+    main()
