@@ -63,7 +63,14 @@ BARS = [
      100.0, "{:.0f}"),
     ("w_latch_donor", "Donor-mediated water bridge\nto the latch (% frames)",
      100.0, "{:.1f}"),
-    ("n_saltbridges_gt50pct", "Salt bridges held above\n50% occupancy (count)",
+    # This counts the ligand CARBOXYLATE's salt bridges only. find_carboxylate()
+    # in salt_bridge_analysis.py requires an oxygen bonded to one carbon, which
+    # excludes a sulfate ester's oxygens by construction, so the feature cannot
+    # see the 3-sulfate. In a flipped arm the carboxylate is up at Arg116 and the
+    # sulfate is the group anchoring the bottom, so this bar understates flipped
+    # anchoring: measured directly, the sulfate holds 96% mean occupancy to
+    # Arg79/Arg141/Lys167 across all 9 flipped LCA-3-S arms.
+    ("n_saltbridges_gt50pct", "Carboxylate salt bridges above\n50% occupancy (count,\nsulfate not counted)",
      1.0, "{:.2f}"),
     ("Gate (r84-90) SD (A)", "Gate 84-90 fluctuation\n(SD, A)", 1.0, "{:.3f}"),
 ]
@@ -215,7 +222,10 @@ def main():
         "Bars   all 280 arms, not just the four drawn; error bars are 1 SD across "
         "arms in the stratum. The donor-mediated route is exactly zero for every "
         "flipped arm because a carboxylate is acceptor-only, so a water bound to "
-        "it has no hydrogen left for the latch.",
+        "it has no hydrogen left for the latch. The salt-bridge count tracks the "
+        "carboxylate only and cannot see the 3-sulfate, so it understates how "
+        "well a flipped LCA-3-S is anchored: measured directly, its sulfate holds "
+        "a 96% salt bridge to the basic patch at the bottom of the pocket.",
         va="top", ha="left", fontsize=8.5, transform=note.transAxes)
 
     fig.suptitle(
