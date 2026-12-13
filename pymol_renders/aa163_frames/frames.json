@@ -1,0 +1,37 @@
+{
+  "lcam_1391": {
+    "d_nuc": 3.7065229415893555,
+    "d_tail": 14.56765079498291,
+    "frac_engaged": 0.3512632436837816,
+    "nearer": "nucleus",
+    "frame": 1226
+  },
+  "lcam_rs0558": {
+    "d_nuc": 3.1236412525177,
+    "d_tail": 15.275897979736328,
+    "frac_engaged": 0.09127954360228199,
+    "nearer": "nucleus",
+    "frame": 1126
+  },
+  "lcam_0553": {
+    "d_nuc": 9.314517974853516,
+    "d_tail": 17.25146484375,
+    "frac_engaged": 0.0,
+    "nearer": "nucleus",
+    "frame": 434
+  },
+  "lcam_0739": {
+    "d_nuc": 3.3951053619384766,
+    "d_tail": 15.697595596313477,
+    "frac_engaged": 0.7775061124694377,
+    "nearer": "nucleus",
+    "frame": 155
+  },
+  "lcam_0741": {
+    "d_nuc": 3.782022714614868,
+    "d_tail": 16.46725845336914,
+    "frac_engaged": 0.05623471882640587,
+    "nearer": "nucleus",
+    "frame": 84
+  }
+}
