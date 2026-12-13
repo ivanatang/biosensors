@@ -70,7 +70,7 @@ BARS = [
     # sulfate is the group anchoring the bottom, so this bar understates flipped
     # anchoring: measured directly, the sulfate holds 96% mean occupancy to
     # Arg79/Arg141/Lys167 across all 9 flipped LCA-3-S arms.
-    ("n_saltbridges_gt50pct", "Carboxylate salt bridges above\n50% occupancy (count,\nsulfate not counted)",
+    ("n_saltbridges_gt50pct", "Carboxylate salt bridges above 50%\n(count; sulfate not counted)",
      1.0, "{:.2f}"),
     ("Gate (r84-90) SD (A)", "Gate 84-90 fluctuation\n(SD, A)", 1.0, "{:.3f}"),
 ]
@@ -200,38 +200,37 @@ def main():
     if os.path.exists(args.frames_json):
         frames = json.load(open(args.frames_json))
 
-    fig = plt.figure(figsize=(17, 11.5), constrained_layout=True)
-    gs = fig.add_gridspec(3, 4, height_ratios=[1.5, 1.0, 0.17])
+    fig = plt.figure(figsize=(17, 11.5))
+    fig.set_layout_engine("constrained", rect=(0.005, 0.085, 0.99, 0.905))
+    gs = fig.add_gridspec(2, 4, height_ratios=[1.5, 1.0])
     for i, (arm, heading, claim) in enumerate(PANELS):
         panel_structure(fig.add_subplot(gs[0, i]), f"{args.png_dir}/{arm}.png",
                         heading, claim, frames.get(arm, {}))
     for j, (col, label, scale, fmt) in enumerate(BARS):
         panel_bar(fig.add_subplot(gs[1, j]), m, col, label, scale, fmt)
 
-    note = fig.add_subplot(gs[2, :])
-    note.axis("off")
-    note.text(
-        0.0, 1.0,
+    fig.text(
+        0.012, 0.078,
         "Structures   gold = polar atoms of the steroid nucleus (LCA 3-hydroxyl, "
         "LCA-3-S 3-sulfate)   magenta = tail carboxylate   orange = gate 84-90, "
-        "sphere is Pro88 O   purple = latch 114-118, sphere is Arg116 N   "
-        "dashes = contact under 4 A in the frame shown.\n"
+        "sphere is Pro88 O   purple = latch 114-118, sphere is Arg116 N.\n"
         "Frames are not hand-picked: of the frames where the nearer end sits "
         "within 4 A of the site, the one drawn is nearest that arm's own median "
         "(nucleus, tail) distance pair, so the pose is typical of its run.\n"
         "Bars   all 280 arms, not just the four drawn; error bars are 1 SD across "
         "arms in the stratum. The donor-mediated route is exactly zero for every "
-        "flipped arm because a carboxylate is acceptor-only, so a water bound to "
-        "it has no hydrogen left for the latch. The salt-bridge count tracks the "
-        "carboxylate only and cannot see the 3-sulfate, so it understates how "
-        "well a flipped LCA-3-S is anchored: measured directly, its sulfate holds "
-        "a 96% salt bridge to the basic patch at the bottom of the pocket.",
-        va="top", ha="left", fontsize=8.5, transform=note.transAxes)
+        "flipped arm because a carboxylate is acceptor-only, so a water bound to it\n"
+        "has no hydrogen left for the latch. The salt-bridge count tracks the "
+        "carboxylate only and cannot see the 3-sulfate, so it understates how well "
+        "a flipped LCA-3-S is anchored: measured directly, its sulfate holds a 96% "
+        "salt bridge\nto the basic patch (Arg79, Arg141, Lys167) at the bottom of "
+        "the pocket, matching the 97% the carboxylate holds there in an upright arm.",
+        va="top", ha="left", fontsize=8.5)
 
     fig.suptitle(
-        "Two binding mechanisms in one pocket: upright arms bind at two points "
-        "(head group on the latch, carboxylate anchored below), flipped arms bind "
-        "at one\n"
+        "Two binding mechanisms in one pocket: both poses anchor the bottom and "
+        "work the latch, but they swap which end does which, and only an upright "
+        "LCA can donate a hydrogen at the site\n"
         "Site is the midpoint of Pro88 O and Arg116 N. All four poses are "
         "superposed on one shared reference core, so the panels share a camera "
         "and differ only in the pose.",
