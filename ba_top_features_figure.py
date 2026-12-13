@@ -2,12 +2,19 @@
 """Ranks and plots the features the generalizable model actually relies on.
 
 Importance is measured by permutation on held-out folds, never by the forest's
-own Gini/MDI scores. MDI is biased toward features with many distinct values,
-which here would systematically favour the continuous distance and RMSF columns
-over the occupancy columns that are bounded in [0, 1], and it is computed on
-training data so it rewards overfitting. Permuting a column in the *test* fold
-and re-scoring measures what the fitted model loses when that column stops
-carrying information, which is the quantity the question asks about.
+own Gini/MDI scores. Permuting a column in the *test* fold and re-scoring
+measures what the fitted model loses when that column stops carrying
+information, which is the quantity the question asks about.
+
+MDI was measured on this cohort before being set aside, so the reason is not
+assumed. The two rank the strongest features similarly (7 of the top 10 and 15
+of the top 20 are shared), and the textbook cardinality bias turns out to be
+mild here (MDI against distinct-value count, rho +0.20; permutation, -0.04),
+because only 4 of 110 columns have fewer than 100 distinct values. What rules
+MDI out is that it has no null. It is computed in-bag and distributes a fixed
+total over every column the forest split on, so the 67 features with zero or
+negative out-of-fold importance still absorb 30% of total MDI. That makes "this
+feature does nothing" unsayable, and panel D undrawable.
 
 Two importances are reported because the feature set is strongly correlated
 within families. Permuting one column alone understates its worth when four
@@ -382,10 +389,12 @@ def main():
         "Error bars are 1 SD across those runs.",
         fontsize=12.5)
     fig.text(0.012, 0.035,
-             "Permutation, not the forest's own Gini importance: MDI is biased "
-             "toward columns with many distinct values (here the distance and "
-             "RMSF columns over the [0,1] occupancy columns) and is computed on "
-             "training data, so it rewards overfitting.\n"
+             "Permutation, not the forest's own Gini/MDI importance. MDI is "
+             "computed in-bag and has no null: it spreads positive mass over "
+             "every column the forest ever split on, so the 67 features with no "
+             "out-of-fold value still carry 30% of total MDI and panel D could "
+             "not be drawn from it. The two rank the top features similarly "
+             "(7 of the top 10 shared) and diverge down the tail.\n"
              "Panels A and B disagree on purpose. These families are internally "
              "correlated, so shuffling one column alone understates it when a "
              "sibling can stand in; B removes that escape route. A says which "
