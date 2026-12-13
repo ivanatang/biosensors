@@ -14,8 +14,8 @@ selection so that choice stays visible.
 Read MDI as "what the forest built with", not "what prediction depends on": it
 is computed on training data, and it spreads a fixed total across every column
 the trees split on, so a column with no out-of-fold value still scores above
-zero. ba_top_features_figure.py measures held-out permutation importance on the
-same model, and ba_mdi_vs_permutation_280.csv compares the two per feature.
+zero. Measuring what accuracy actually depends on needs permutation on held-out
+folds, which this script does not do.
 
 Usage:
     python ba_mdi_top10_figure.py
@@ -30,13 +30,117 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from sklearn.model_selection import StratifiedGroupKFold
+
 from ba_retrain_eval import prepare_mode
-from ba_top_features_figure import FAMILY_COLOR, family_of, fit_folds, short_label
-from ml_utils import N_SPLITS
+from ml_utils import N_SPLITS, make_pipeline
+from plot_ba_top_features import short_label as _base_short_label
 from seq_utils import sequence_similarity_groups
 
 MODE_LABEL = {"pooled": "Pooled, 280 arms", "lcam": "LCA only, 145 arms",
               "lca3s": "LCA-3-S only, 135 arms"}
+
+# One colour per feature family, so a bar's family is readable without a lookup.
+FAMILY_COLOR = {
+    "dw_pocket":       "#648FFF",
+    "core_tail_delta": "#785EF0",
+    "hydration_pocket": "#00B4A6",
+    "gate_latch_rmsd": "#FFB000",
+    "rmsf":            "#FE6100",
+    "water_bridge":    "#8C564B",
+    "salt_bridge":     "#9E9E9E",
+    "contact_type":    "#2E7D32",
+    "role_bridge":     "#DC267F",
+    "ligand":          "#000000",
+}
+
+
+EXTRA_SHORT = {
+    "rb_d_site_tail": "Tail end to gate-latch site (A)",
+    "rb_d_site_nuc": "Nucleus end to gate-latch site (A)",
+    "rb_d_latch": "Ligand to latch, direct contact",
+    "rb_d_gate": "Ligand to gate, direct contact",
+    "rb_d_sc": "Ligand to Arg116 side chain, direct contact",
+    "rb_fullany": "Water bridging gate and latch (role-based)",
+    "hydration_count_pocket_4A_late20_mean": "Pocket hydration, late-run mean count",
+    "hydration_count_pocket_4A_early20_mean": "Pocket hydration, early-run mean count",
+    "hydration_count_pocket_4A_std": "Pocket hydration, SD of count",
+    "is_lca3s": "Ligand is LCA-3-S (indicator)",
+}
+
+
+def short_label(feat):
+    """Builds a readable axis label, extending the shared map with newer columns.
+
+    Args:
+        feat: Feature column name.
+
+    Returns:
+        A readable label for the axis.
+    """
+    return EXTRA_SHORT.get(feat) or _base_short_label(feat)
+
+# One colour per feature family, so a bar's family is readable without a lookup.
+# role_bridge takes the magenta the mechanism figure gives the tail carboxylate,
+# since it is the family those orientation columns came from.
+FAMILY_COLOR = {
+    "dw_pocket":       "#648FFF",
+    "core_tail_delta": "#785EF0",
+    "hydration_pocket": "#00B4A6",
+    "gate_latch_rmsd": "#FFB000",
+    "rmsf":            "#FE6100",
+    "water_bridge":    "#8C564B",
+    "salt_bridge":     "#9E9E9E",
+    "contact_type":    "#2E7D32",
+    "role_bridge":     "#DC267F",
+    "ligand":          "#000000",
+}
+MODES = ["pooled", "lcam", "lca3s"]
+MODE_LABEL = {"pooled": "Pooled (280)", "lcam": "LCA (145)", "lca3s": "LCA-3-S (135)"}
+
+
+def family_of(feat, fgc):
+    """Returns the feature-family name a column belongs to.
+
+    Args:
+        feat: Feature column name.
+        fgc: Feature-group mapping.
+
+    Returns:
+        The family name, or "ligand" for the pooled mode's is_lca3s indicator.
+    """
+    for fam_name, cols in fgc.items():
+        if feat in cols:
+            return fam_name
+    return "ligand"
+
+
+def fit_folds(X, y, groups, fgc, feat_cols, seed):
+    """Fits one pipeline per fold and returns them with their test indices.
+
+    Permuting a column does not change the model, only what the fitted model is
+    shown, so the fits are done once per seed and reused for every target and
+    every repeat. Refitting inside the permutation loop would multiply the work
+    by the number of features for no change in the result.
+
+    Args:
+        X: Feature matrix as a numpy array.
+        y: Binary labels.
+        groups: Sequence-cluster ids, kept whole across folds.
+        fgc: Feature-group mapping passed to make_pipeline.
+        feat_cols: Ordered feature column names.
+        seed: Split seed for StratifiedGroupKFold.
+
+    Returns:
+        List of (fitted pipeline, test index array) pairs.
+    """
+    out = []
+    cv = StratifiedGroupKFold(n_splits=N_SPLITS, shuffle=True, random_state=seed)
+    for tr, te in cv.split(X, y, groups):
+        pipe = make_pipeline(fgc, feat_cols)
+        pipe.fit(X[tr], y[tr])
+        out.append((pipe, te))
+    return out
 
 
 def mdi_table(X, y, groups, fgc, feat_cols, seeds):
