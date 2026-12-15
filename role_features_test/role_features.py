@@ -16,6 +16,8 @@ Routes scored per frame, for the gate (Pro88 backbone O) and the latch
     water       ligand polar atom and the protein atom H-bonded to one water
     engaged     either route, so "the ligand reaches this partner at all"
     full        one water H-bonded to the ligand, the gate and the latch
+    persist     mean time a water route holds once it forms, for the gate side,
+                the latch side, and a single water spanning both
 
 Each route is also split by whether the ligand group taking it can donate a
 hydrogen. That is the mechanism behind the LCA / LCA-3-S difference: an
@@ -127,15 +129,26 @@ def resolve_roles(heavy, lig: str, rmap: dict, key: str = "") -> dict:
     return {str(o): by_sdf[str(mapping[o])] for o in range(len(els))}
 
 
-# The route whose persistence is recorded. Run-length statistics are degenerate
-# where a route is almost always absent (no runs to average) or almost always
-# present (one censored run spanning the window). Measured across the 280-arm
-# cohort, wany_latch is the only route that avoids both: mean occupancy 0.420,
-# no arm above 0.98, and only 2.9 percent below 0.02, against 20 to 69 percent
-# near-zero for every other route and a further 19 to 25 percent saturated for
-# d_latch and engaged_latch. It is also orientation-agnostic, counting whichever
-# polar group reaches the latch rather than a named head-group atom.
-PERSIST_ROUTE = "wany_latch"
+# Routes whose persistence is recorded, as suffix -> per-frame column. The gate
+# and the latch are tracked separately and together, because the mechanism is
+# two-sided: fullany is a single water H-bonded to the ligand, the gate and the
+# latch at once, so it is the bridge the gate-latch model is actually about,
+# while wany_gate and wany_latch say whether only one side is being held. An arm
+# can hold each side well and still never span them, and only "both" sees that.
+#
+# The "any" variants are used rather than w_gate / w_latch / full, which count
+# only Pro88 O and the backbone N of 116 and 117. The Glu114 carbonyl carries a
+# large share of LCA bridges, so the canonical atoms undercount the route.
+#
+# Saturation is what makes a run length meaningless: one censored run spanning
+# the window carries no information, which rules out d_latch (19.3 percent of
+# arms above 0.98 occupancy) and engaged_latch (25.0 percent). Rarity does not,
+# though it was an earlier reason given here for scoring only the latch. A route
+# that seldom forms has a short or zero persistence, and that is a real
+# measurement rather than a missing one: fullany sits below 0.02 occupancy on
+# 52.5 percent of arms, which says the spanning bridge rarely forms in this
+# cohort, and recording it is the point.
+PERSIST_ROUTES = {"gate": "wany_gate", "latch": "wany_latch", "both": "fullany"}
 
 
 def run_persistence(flags: np.ndarray, dt_ns: float) -> tuple:
@@ -188,16 +201,23 @@ def persistence_row(table: pd.DataFrame) -> dict:
 
     Args:
         table: Per-frame route table for a single arm, carrying t_ns and the
-            route named by PERSIST_ROUTE.
+            columns named in PERSIST_ROUTES.
 
     Returns:
-        Mapping with persist_latch (mean run duration in ns) and n_runs_latch.
+        Mapping with persist_<side> (mean run duration in ns) and n_runs_<side>
+        for every side in PERSIST_ROUTES. A side whose route column is absent
+        from the table is reported as NaN rather than as a zero duration.
     """
-    if PERSIST_ROUTE not in table.columns or len(table) < 2:
-        return {"persist_latch": float("nan"), "n_runs_latch": 0}
-    dt = float(table["t_ns"].iloc[1] - table["t_ns"].iloc[0])
-    mean_ns, n_runs = run_persistence(table[PERSIST_ROUTE].to_numpy(), dt)
-    return {"persist_latch": mean_ns, "n_runs_latch": n_runs}
+    out = {}
+    dt = (float(table["t_ns"].iloc[1] - table["t_ns"].iloc[0])
+          if len(table) > 1 else float("nan"))
+    for side, col in PERSIST_ROUTES.items():
+        if col not in table.columns or len(table) < 2:
+            out[f"persist_{side}"], out[f"n_runs_{side}"] = float("nan"), 0
+            continue
+        mean_ns, n_runs = run_persistence(table[col].to_numpy(), dt)
+        out[f"persist_{side}"], out[f"n_runs_{side}"] = mean_ns, n_runs
+    return out
 
 
 def arm(job: dict) -> pd.DataFrame:

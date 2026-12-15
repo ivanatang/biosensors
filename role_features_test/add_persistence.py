@@ -24,7 +24,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from role_features import PERSIST_ROUTE, persistence_row
+from role_features import PERSIST_ROUTES, persistence_row
 
 
 def main():
@@ -57,29 +57,32 @@ def main():
     rows = []
     for key, f in sorted(found.items()):
         t = pd.read_csv(f)
-        if PERSIST_ROUTE not in t.columns:
-            print(f"  WARNING: {key} has no {PERSIST_ROUTE} column, skipping")
-            continue
+        absent = [c for c in PERSIST_ROUTES.values() if c not in t.columns]
+        if absent:
+            print(f"  WARNING: {key} is missing route column(s) {absent}; "
+                  f"those sides stay NaN")
         rows.append({"key": key, **persistence_row(t)})
 
     add = pd.DataFrame(rows)
     # A gap here means the arm was never scored, so it stays NaN rather than
     # becoming a zero that would read as a route that formed and never held.
-    merged = per_arm.drop(columns=[c for c in ("persist_latch", "n_runs_latch")
-                                   if c in per_arm.columns]) \
+    stale = [f"{p}_{s}" for s in PERSIST_ROUTES for p in ("persist", "n_runs")]
+    merged = per_arm.drop(columns=[c for c in stale if c in per_arm.columns]) \
                     .merge(add, on="key", how="left")
 
-    n_gap = int(merged["persist_latch"].isna().sum())
-    n_zero = int((merged["persist_latch"] == 0).sum())
-    print(f"\npersist_latch: {len(merged) - n_gap}/{len(merged)} scored, "
-          f"{n_gap} NaN, {n_zero} never formed the route")
-    ok = merged["persist_latch"] > 0
-    if ok.any():
-        q = merged.loc[ok, "persist_latch"].quantile([0.05, 0.5, 0.95])
-        print(f"  duration ns: 5th {q.iloc[0]:.2f}  median {q.iloc[1]:.2f}  "
-              f"95th {q.iloc[2]:.2f}")
-        print(f"  runs averaged: median "
-              f"{merged.loc[ok, 'n_runs_latch'].median():.0f}")
+    print()
+    for side in PERSIST_ROUTES:
+        col = f"persist_{side}"
+        n_gap = int(merged[col].isna().sum())
+        n_zero = int((merged[col] == 0).sum())
+        print(f"{col}: {len(merged) - n_gap}/{len(merged)} scored, {n_gap} NaN, "
+              f"{n_zero} never formed the route")
+        ok = merged[col] > 0
+        if ok.any():
+            q = merged.loc[ok, col].quantile([0.05, 0.5, 0.95])
+            print(f"  duration ns: 5th {q.iloc[0]:.2f}  median {q.iloc[1]:.2f}  "
+                  f"95th {q.iloc[2]:.2f}   median runs "
+                  f"{merged.loc[ok, f'n_runs_{side}'].median():.0f}")
 
     merged.to_csv(a.out, index=False)
     print(f"\nwrote {a.out}  ({merged.shape[0]} x {merged.shape[1]})")

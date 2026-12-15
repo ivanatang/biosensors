@@ -302,7 +302,7 @@ def main():
     # all of it: delta_W_88 and delta_W_116 are water-mediated occupancies at the
     # gate and the latch, which is what the bridge columns were describing. The
     # fifth, bridge persistence, is now computed from chemistry-derived roles as
-    # role_bridge's rb_persist_latch. Dropping the family also removes the last
+    # role_bridge's rb_persist_gate, rb_persist_latch and rb_persist_both. Dropping the family also removes the last
     # place in this table that resolves ligand atoms by name, which is what a
     # third ligand cannot supply.
 

@@ -51,14 +51,16 @@ CORR_PRUNE_GROUPS = {"dw_pocket", "water_bridge"}
 # rb_fullany_donor is additionally a zero-variance column for LCA-3-S: its
 # 3-sulfate is acceptor-only, so the donor-mediated route cannot exist.
 ROLE_BRIDGE_COLS = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc",
-                    "rb_persist_latch"]
+                    "rb_persist_gate", "rb_persist_latch", "rb_persist_both"]
 
 # Every column the role-feature CSV can supply, which is what
 # build_ba_feat_table.py --role_bridge_csv keeps in the table. The model uses
 # ROLE_BRIDGE_COLS; the rest stay available for re-ablation without rebuilding.
 ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
                         "rb_d_sc", "rb_d_site_nuc", "rb_d_site_tail",
-                        "rb_persist_latch", "rb_n_runs_latch"]
+                        "rb_persist_gate", "rb_persist_latch",
+                        "rb_persist_both", "rb_n_runs_gate",
+                        "rb_n_runs_latch", "rb_n_runs_both"]
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 
 N_SPLITS = 7
@@ -95,8 +97,9 @@ def build_feature_group_cols(include_role_bridge: bool = False,
             clusters, core_tail_delta alone accounting for all of it, because
             delta_W_88 and delta_W_116 measure water-mediated occupancy at the
             gate and the latch, the same quantity by another route. Its fifth
-            column, bridge persistence, now has a chemistry-derived counterpart
-            in role_bridge. The family also resolves head-group atoms by
+            column, bridge persistence, now has chemistry-derived counterparts
+            in role_bridge, for the gate side, the latch side and a single water
+            spanning both. The family also resolves head-group atoms by
             identity, which is what blocks a third ligand. Pass True only to
             reproduce a model trained before the removal.
 
