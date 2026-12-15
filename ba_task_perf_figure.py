@@ -334,6 +334,38 @@ def panel_cohorts(ax, summ, tasks):
                  fontsize=10)
 
 
+def role_bridge_note(summ, tasks):
+    """Describes the role_bridge family each task actually ran on.
+
+    The 95-sequence trajectories were archived stripped of solvent, so the
+    water-bridge persistence column has no frames to score there and that task
+    runs on the distances alone. A figure that did not say so would invite the
+    reader to compare its score against the other three as if the same feature
+    set produced all four.
+
+    Args:
+        summ: Per-task summary frame, indexed by task name.
+        tasks (list[str]): Task names in plot order.
+
+    Returns:
+        str: One line for the figure, empty if every task used the full family
+        or if the summary predates the columns that record it.
+    """
+    if "n_role_bridge" not in summ.columns:
+        return ""
+    full = int(summ.loc[tasks, "n_role_bridge"].max())
+    short = [t for t in tasks if int(summ.loc[t, "n_role_bridge"]) < full]
+    if not short:
+        return ""
+    bits = []
+    for t in short:
+        dropped = str(summ.loc[t, "role_bridge_dropped"] or "").replace(";", ", ")
+        bits.append(f"{TASK_LABEL[t]} runs on {int(summ.loc[t, 'n_role_bridge'])} of "
+                    f"{full} role_bridge columns (no {dropped}: those trajectories "
+                    f"were archived without solvent)")
+    return "; ".join(bits)
+
+
 def main():
     """Builds the four-task performance figure from the saved evaluation tables."""
     args = parse_args()
@@ -358,6 +390,9 @@ def main():
         "7-fold StratifiedGroupKFold, sequence clusters at 0.875 identity, "
         "20 seeds, all scores grouped and out-of-fold",
         fontsize=12)
+    note = role_bridge_note(summ, tasks)
+    if note:
+        fig.supxlabel(note, fontsize=9, color="#555555")
     fig.savefig(args.out, dpi=300)
     print(f"wrote {args.out}")
     plt.close(fig)
@@ -377,10 +412,13 @@ def main():
                   "identity, 20 seeds, grouped out-of-fold\n"
                   "(threshold metrics at p = 0.5, error bars = 1 SD over seeds)",
                   fontsize=11)
+    if note:
+        bars.supxlabel(note, fontsize=9, color="#555555")
     bars.savefig(args.bars_out, dpi=300)
     print(f"wrote {args.bars_out}")
     plt.close(bars)
-    cols = ["n_arms", "n_binders", "n_features", "auc_oof_mean", "ap_oof_mean",
+    cols = ["n_arms", "n_binders", "n_features", "n_role_bridge",
+            "auc_oof_mean", "ap_oof_mean",
             "accuracy_mean", "balanced_accuracy_mean", "precision_mean",
             "recall_mean", "f1_mean", "auc_folds_used_mean"]
     print(summ.loc[tasks, cols].round(4).to_string())

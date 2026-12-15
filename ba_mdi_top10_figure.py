@@ -62,6 +62,9 @@ EXTRA_SHORT = {
     "rb_d_gate": "Ligand to gate, direct contact",
     "rb_d_sc": "Ligand to Arg116 side chain, direct contact",
     "rb_fullany": "Water bridging gate and latch (role-based)",
+    "rb_persist_both": "Gate-latch bridge persistence (ns)",
+    "rb_persist_gate": "Gate-side bridge persistence (ns)",
+    "rb_persist_latch": "Latch-side bridge persistence (ns)",
     "hydration_count_pocket_4A_late20_mean": "Pocket hydration, late-run mean count",
     "hydration_count_pocket_4A_early20_mean": "Pocket hydration, early-run mean count",
     "hydration_count_pocket_4A_std": "Pocket hydration, SD of count",
@@ -185,7 +188,7 @@ def parse_args():
     """
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--ba_table", default="ba_500ns_feat_table_280_orient.csv")
+    p.add_argument("--ba_table", default="ba_500ns_feat_table_280_persist.csv")
     p.add_argument("--mode", default="pooled", choices=["pooled", "lcam", "lca3s"])
     p.add_argument("--label_col", default="Label_corr")
     p.add_argument("--identity_threshold", type=float, default=0.875)

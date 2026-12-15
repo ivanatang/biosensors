@@ -13,8 +13,8 @@ per-seed CSVs so the figure cannot disagree with the numbers already reported.
 
 Usage:
     python ba_generalizable_perf_figure.py \
-        --ba_table ba_500ns_feat_table_280_orient.csv \
-        --subset_dir analysis/ML/rb_subsets_280 --n_seeds 20
+        --ba_table ba_500ns_feat_table_280_persist.csv \
+        --subset_dir analysis/ML/rb_subsets_persist --n_seeds 20
 """
 import argparse
 
@@ -29,14 +29,15 @@ from sklearn.metrics import (average_precision_score, confusion_matrix,
 from sklearn.model_selection import StratifiedGroupKFold, cross_val_predict
 
 from ba_retrain_eval import prepare_mode
-from ml_utils import N_SPLITS, make_pipeline
+from ml_utils import N_SPLITS, ROLE_BRIDGE_COLS, make_pipeline
 from seq_utils import sequence_similarity_groups
 
-# The three columns the per-column ablation kept: rb_d_site_tail carried the
-# effect on its own, rb_d_latch was the best single column for LCA ranking, and
-# rb_d_site_nuc was the only other one with positive marginal value. The other
-# three were negative or zero on every metric that moved.
-RECOMMENDED_RB = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc"]
+# Read from ml_utils rather than restated here. This figure is the public claim
+# about what the generalizable feature set buys, so it has to plot whatever the
+# model actually ships; a local copy went stale the moment the subset sweep
+# trimmed the family, and the feature-count guard below could not catch it
+# because it was checking the figure's own stale list against itself.
+RECOMMENDED_RB = list(ROLE_BRIDGE_COLS)
 
 # Purple and blue from the IBM colorblind-safe set. Deliberately not the
 # GROUP_COLOR entries, which mean Binder / False Positive / Low Confidence /
@@ -62,11 +63,11 @@ def parse_args():
     """
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--ba_table", default="ba_500ns_feat_table_280_orient.csv")
-    p.add_argument("--subset_dir", default="analysis/ML/rb_subsets_280",
+    p.add_argument("--ba_table", default="ba_500ns_feat_table_280_persist.csv")
+    p.add_argument("--subset_dir", default="analysis/ML/rb_subsets_persist",
                    help="Directory holding rb_subsets_<mode>_per_seed.csv.")
-    p.add_argument("--subset_name", default="tail+latch+nuc",
-                   help="Variant name in the subset CSVs matching RECOMMENDED_RB.")
+    p.add_argument("--subset_name", default="dist3+both",
+                   help="Variant name in the subset CSVs matching ROLE_BRIDGE_COLS.")
     p.add_argument("--label_col", default="Label_corr")
     p.add_argument("--identity_threshold", type=float, default=0.875)
     p.add_argument("--n_seeds", type=int, default=20)
@@ -324,7 +325,7 @@ def main():
 
     fig.suptitle(
         f"PYR1 bile-acid binder classification, 280 arms, orientation-aware "
-        f"role_bridge features\n{N_SPLITS}-fold StratifiedGroupKFold, "
+        f"role_bridge features ({args.subset_name})\n{N_SPLITS}-fold StratifiedGroupKFold, "
         f"{n_groups} sequence clusters at {args.identity_threshold} identity, "
         f"labels {args.label_col}, {args.n_seeds} seeds",
         fontsize=11)
