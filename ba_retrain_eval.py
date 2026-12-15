@@ -107,9 +107,15 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
     # The feature grouping (which columns belong to which family) is a
     # property of the feature set, not the cohort, so it is reused as-is.
     _, feature_group_cols = load_baseline_df()
+    # load_baseline_df describes the trained model's schema, whose table still
+    # carries the legacy water_bridge family. BA tables built after its retirement
+    # do not, so the family is dropped here rather than there: the trained model
+    # has to stay reproducible against the cohort it was fitted on.
+    feature_group_cols = {g: cols for g, cols in feature_group_cols.items()
+                          if g != "water_bridge"}
     if with_role_bridge:
         # load_baseline_df returns the groups for the trained model's schema, which
-        # predates these columns, so the ninth family is added here rather than there.
+        # predates these columns, so this family is added here rather than there.
         feature_group_cols = dict(feature_group_cols)
         cols = ROLE_BRIDGE_COLS if role_bridge_cols is None else role_bridge_cols
         # Validated against every column the table can hold, not just the three
