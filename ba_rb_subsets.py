@@ -30,7 +30,7 @@ from joblib import Parallel, delayed
 from ba_paired_seed_eval import evaluate, THRESHOLD_METRICS
 from ba_rb_ablation import paired_delta
 from ba_retrain_eval import prepare_mode
-from ml_utils import ROLE_BRIDGE_COLS_ALL, N_SPLITS
+from ml_utils import ROLE_BRIDGE_COLS, ROLE_BRIDGE_COLS_ALL, N_SPLITS
 from seq_utils import sequence_similarity_groups
 
 METRICS = ["auc_fold", "auc_oof"] + THRESHOLD_METRICS
@@ -38,13 +38,22 @@ METRICS = ["auc_fold", "auc_oof"] + THRESHOLD_METRICS
 # Keyed by the short name used in the printed table. None means no role_bridge
 # family at all. Ordered smallest first so the printed table reads as a
 # progression from no family to the full six.
+# The earlier sweep chose tail+latch+nuc out of six geometry columns. Adding the
+# three persistence columns changes the question, so the subsets now separate the
+# geometry from the persistence and test whether the spanning bridge in
+# particular is what the geometry was missing. all6 is ROLE_BRIDGE_COLS, the six
+# the model carries, not ROLE_BRIDGE_COLS_ALL, which also holds the n_runs
+# diagnostics that exist to make censoring visible rather than to be features.
+DIST3 = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc"]
+PERSIST3 = ["rb_persist_gate", "rb_persist_latch", "rb_persist_both"]
+
 SUBSETS = {
-    "base":            None,
-    "tail":            ["rb_d_site_tail"],
-    "tail+latch":      ["rb_d_site_tail", "rb_d_latch"],
-    "tail+nuc":        ["rb_d_site_tail", "rb_d_site_nuc"],
-    "tail+latch+nuc":  ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc"],
-    "all6":            list(ROLE_BRIDGE_COLS_ALL),
+    "base":          None,
+    "dist3":         list(DIST3),
+    "persist3":      list(PERSIST3),
+    "dist3+both":    DIST3 + ["rb_persist_both"],
+    "dist3+latch":   DIST3 + ["rb_persist_latch"],
+    "all6":          list(ROLE_BRIDGE_COLS),
 }
 
 
