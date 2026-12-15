@@ -23,8 +23,10 @@ import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.image as mpimg
+import math
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
+from scipy.stats import fisher_exact
 import numpy as np
 import pandas as pd
 
@@ -228,6 +230,89 @@ def panel_bar(ax, m: pd.DataFrame, col, label: str, scale: float, fmt: str):
     ax.grid(True, alpha=0.4, axis="y")
 
 
+def wilson_ci(k: int, n: int, z: float = 1.959963985) -> tuple:
+    """Returns a Wilson score interval for a binomial proportion.
+
+    The normal approximation is useless at the sample sizes here (one stratum
+    has 9 arms and a single binder), where it can run below zero. Wilson stays
+    inside [0, 1] and does not collapse to a zero-width interval at k = 0.
+
+    Args:
+        k: Successes.
+        n: Trials. Zero returns (0.0, 0.0).
+        z: Normal quantile, default 95%.
+
+    Returns:
+        (low, high) as fractions.
+    """
+    if n == 0:
+        return 0.0, 0.0
+    phat = k / n
+    denom = 1.0 + z * z / n
+    centre = (phat + z * z / (2 * n)) / denom
+    half = z * math.sqrt(phat * (1 - phat) / n + z * z / (4 * n * n)) / denom
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def panel_pose_rate(ax, m: pd.DataFrame):
+    """Draws how often each pose occurs and how often it binds.
+
+    The bars are the experimental binder rate, so the error bars are binomial
+    (Wilson 95%) rather than the across-arm SD the other bar panels use: a rate
+    over 9 arms and a rate over 126 carry very different weight, and an SD of
+    labels would hide that. Fisher's exact test, not a z test, for the same
+    reason.
+
+    Args:
+        ax: Axes to draw on.
+        m: Joined cohort table.
+    """
+    names = ["LCA", "LCA-3-S", "both ligands"]
+    keys = {"LCA": "lcam", "LCA-3-S": "lca3s", "both ligands": None}
+    counts, totals = {}, {}
+    for name in names:
+        key = keys[name]
+        sub = m if key is None else m[m["lig"] == key]
+        for fl, pose in [(False, "upright"), (True, "flipped")]:
+            r = sub[sub["flipped"] == fl]
+            counts[(name, pose)] = (int(r["Label_corr"].sum()), len(r))
+        tab = [[counts[(name, p_)][0],
+                counts[(name, p_)][1] - counts[(name, p_)][0]]
+               for p_ in ("upright", "flipped")]
+        totals[name] = (fisher_exact(tab)[1], int(sub["flipped"].sum()), len(sub))
+
+    x = np.arange(len(names))
+    width = 0.28
+    for off, pose, colour, hatch in [(-width / 2, "upright", "#648FFF", None),
+                                     (width / 2, "flipped", "#DC267F", "////")]:
+        vals, los, his, labs = [], [], [], []
+        for name in names:
+            k, n = counts[(name, pose)]
+            lo, hi = wilson_ci(k, n)
+            vals.append(100 * k / n)
+            los.append(100 * (k / n - lo))
+            his.append(100 * (hi - k / n))
+            labs.append(f"{k}/{n}")
+        ax.bar(x + off, vals, width, yerr=[los, his], capsize=3, color=colour,
+               hatch=hatch, edgecolor="white", linewidth=0.6,
+               error_kw=dict(lw=1, ecolor="black"), label=f"{pose} pose")
+        for xi, v, h, lab in zip(x, vals, his, labs):
+            ax.text(xi + off, v + h + 1.5, f"{v:.1f}%\n{lab}", ha="center",
+                    va="bottom", fontsize=7)
+
+    ticks = []
+    for name in names:
+        pval, nflip, ntot = totals[name]
+        ticks.append(f"{name}\n{nflip} of {ntot} arms flipped "
+                     f"({100 * nflip / ntot:.1f}%)\nFisher p = {pval:.3f}")
+    ax.set_xticks(x)
+    ax.set_xticklabels(ticks, fontsize=8)
+    ax.set_ylabel("Experimentally measured\nbinder rate (%)", fontsize=8.5)
+    ax.set_ylim(0, 62)
+    ax.legend(fontsize=7.5, loc="upper right", framealpha=0.9)
+    ax.grid(True, alpha=0.4, axis="y")
+
+
 def main():
     """Builds the combined structural and quantitative mechanism figure."""
     args = parse_args()
@@ -236,17 +321,20 @@ def main():
     if os.path.exists(args.frames_json):
         frames = json.load(open(args.frames_json))
 
-    fig = plt.figure(figsize=(17, 11.5))
-    fig.set_layout_engine("constrained", rect=(0.005, 0.085, 0.99, 0.905))
-    gs = fig.add_gridspec(2, 4, height_ratios=[1.5, 1.0])
+    fig = plt.figure(figsize=(17, 14.0))
+    fig.set_layout_engine("constrained", rect=(0.005, 0.098, 0.99, 0.892))
+    gs = fig.add_gridspec(3, 4, height_ratios=[1.5, 1.0, 0.62])
     for i, (arm, heading, claim) in enumerate(PANELS):
         panel_structure(fig.add_subplot(gs[0, i]), f"{args.png_dir}/{arm}.png",
                         heading, claim, frames.get(arm, {}))
     for j, (col, label, scale, fmt) in enumerate(BARS):
         panel_bar(fig.add_subplot(gs[1, j]), m, col, label, scale, fmt)
+    # Spans the full width: it is about the cohort rather than about one
+    # quantity, and it is the only panel whose bars are not per-arm means.
+    panel_pose_rate(fig.add_subplot(gs[2, :]), m)
 
     fig.text(
-        0.012, 0.078,
+        0.012, 0.092,
         "Structures   gold = polar atoms of the steroid nucleus (LCA 3-hydroxyl, "
         "LCA-3-S 3-sulfate)   magenta = tail carboxylate   orange = gate 84-90, "
         "sphere is Pro88 O   purple = latch 114-118, sphere is Arg116 N.\n"
@@ -266,7 +354,14 @@ def main():
         "hatched bar their SD (how unevenly that motion is spread along it). "
         "Neither\nis a per-frame fluctuation: gmx integrates time out before "
         "either reduction. Both rise together in flipped arms (LCA upright to "
-        "flipped: mean 0.345 to 0.477 A, spread 0.070 to 0.113 A).",
+        "flipped: mean 0.345 to 0.477 A, spread 0.070 to 0.113 A).\n"
+        "Pose panel   how often each pose occurs, and how often it binds. Bars "
+        "are the experimental binder rate from Label_corr, so error bars are "
+        "binomial (Wilson 95%) rather than the across-arm SD used above: a rate "
+        "over 9 arms\nand a rate over 126 are not equally certain. Flipping "
+        "roughly halves the binder rate in both ligands, but only the LCA "
+        "contrast is significant; LCA-3-S flips too rarely (9 arms, 1 binder) "
+        "to resolve.",
         va="top", ha="left", fontsize=8.5)
 
     fig.suptitle(
