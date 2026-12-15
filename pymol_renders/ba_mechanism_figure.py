@@ -24,6 +24,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.image as mpimg
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 import numpy as np
 import pandas as pd
 
@@ -72,7 +73,18 @@ BARS = [
     # Arg79/Arg141/Lys167 across all 9 flipped LCA-3-S arms.
     ("n_saltbridges_gt50pct", "Carboxylate salt bridges above 50%\n(count; sulfate not counted)",
      1.0, "{:.2f}"),
-    ("Gate (r84-90) SD (A)", "Gate 84-90 fluctuation\n(SD, A)", 1.0, "{:.3f}"),
+    # Two series, because the single column plotted here before was labelled
+    # "fluctuation" while actually holding the spread. gmx rmsf -res emits one
+    # RMSF per gate residue (7 values); the table stores their mean, which is
+    # the loop's motion amplitude, and their sample SD, which is how unevenly
+    # that motion is distributed along the loop. Time is already integrated out
+    # by gmx before either reduction, so neither is a per-frame fluctuation.
+    # Both are model features (rmsf family, MDI ranks 3 and 4), they are not
+    # interchangeable, and at rho 0.93 they tell the same story here, so the
+    # panel shows them side by side rather than letting one stand for the other.
+    (("Gate (r84-90) mean (A)", "Gate (r84-90) SD (A)"),
+     "Gate 84-90 backbone RMSF (A)\nmean over residues, and spread across them",
+     1.0, "{:.3f}"),
 ]
 
 
@@ -157,35 +169,59 @@ def panel_structure(ax, png: str, heading: str, claim: str, info: dict):
     ax.set_title(f"{heading}\n{sub}", fontsize=9)
 
 
-def panel_bar(ax, m: pd.DataFrame, col: str, label: str, scale: float, fmt: str):
-    """Draws one quantity across the cohort strata.
+def panel_bar(ax, m: pd.DataFrame, col, label: str, scale: float, fmt: str):
+    """Draws one or two quantities across the cohort strata.
 
     Args:
         ax: Axes to draw on.
         m: Joined cohort table.
-        col: Column to summarise.
+        col: Column to summarise, or a tuple of two columns to draw as paired
+            bars within each stratum. A pair shares one axis, so only pass
+            columns in the same units.
         label: Y-axis label.
         scale: Multiplier, for turning an occupancy fraction into a percentage.
         fmt: Format string for the printed value, so a count and a 0.06 A
-            fluctuation are not both rounded to one decimal.
+            RMSF are not both rounded to one decimal.
     """
-    means, errs, names, ns = [], [], [], []
+    cols = col if isinstance(col, tuple) else (col,)
+    series, names, ns = [[] for _ in cols], [], []
+    errs = [[] for _ in cols]
     for nm, lig, flipped, lab in STRATA:
-        rows = stratum_rows(m, lig, flipped, lab)[col] * scale
-        means.append(rows.mean())
-        errs.append(rows.std())
+        rows = stratum_rows(m, lig, flipped, lab)
+        for k, c in enumerate(cols):
+            v = rows[c] * scale
+            series[k].append(v.mean())
+            errs[k].append(v.std())
         names.append(nm)
         ns.append(len(rows))
     x = np.arange(len(names))
-    ax.bar(x, means, 0.68, yerr=errs, capsize=3, color=STRATUM_COLOR,
-           error_kw=dict(lw=1, ecolor="black"))
-    top = max(mu + e for mu, e in zip(means, errs))
-    for xi, v, e, n in zip(x, means, errs, ns):
-        ax.text(xi, v + e + top * 0.03, fmt.format(v) + f"\nn={n}", ha="center",
-                va="bottom", fontsize=7.5)
+
+    # One bar per stratum keeps the stratum colour as the only key. A pair needs
+    # to stay readable in the same key, so the second series reuses each
+    # stratum's colour and is set apart by hatching rather than by a new hue.
+    width = 0.68 if len(cols) == 1 else 0.33
+    offs = [0.0] if len(cols) == 1 else [-width / 2, width / 2]
+    hatches = [None, "////"]
+    for k, c in enumerate(cols):
+        ax.bar(x + offs[k], series[k], width, yerr=errs[k], capsize=3,
+               color=STRATUM_COLOR, hatch=hatches[k], edgecolor="white",
+               linewidth=0.6, error_kw=dict(lw=1, ecolor="black"))
+    top = max(mu + e for k in range(len(cols))
+              for mu, e in zip(series[k], errs[k]))
+    for k in range(len(cols)):
+        for xi, v, e, n in zip(x, series[k], errs[k], ns):
+            txt = fmt.format(v) + (f"\nn={n}" if k == 0 else "")
+            ax.text(xi + offs[k], v + e + top * 0.03, txt, ha="center",
+                    va="bottom", fontsize=7.5 if len(cols) == 1 else 6.5)
+    if len(cols) > 1:
+        ax.legend(handles=[
+            Patch(facecolor="#BDBDBD", edgecolor="white", label="mean over residues"),
+            Patch(facecolor="#BDBDBD", edgecolor="white", hatch="////",
+                  label="SD across residues")],
+            fontsize=6.5, loc="upper left", framealpha=0.9)
     ax.set_xticks(x)
     ax.set_xticklabels(names, fontsize=7.5)
-    ax.set_ylabel(label, fontsize=9)
+    ax.set_ylabel(label, fontsize=8.5 if len(cols) > 1 else 9)
     # A percentage cannot exceed 100, so the headroom for the printed labels is
     # taken from the axis rather than by letting an SD push the limit past it.
     ax.set_ylim(0, min(top * 1.42, 100.0) if scale == 100.0 else top * 1.42)
@@ -224,7 +260,13 @@ def main():
         "carboxylate only and cannot see the 3-sulfate, so it understates how well "
         "a flipped LCA-3-S is anchored: measured directly, its sulfate holds a 96% "
         "salt bridge\nto the basic patch (Arg79, Arg141, Lys167) at the bottom of "
-        "the pocket, matching the 97% the carboxylate holds there in an upright arm.",
+        "the pocket, matching the 97% the carboxylate holds there in an upright arm.\n"
+        "Gate panel   gmx rmsf -res gives one RMSF per residue over 84-90; the "
+        "solid bar is the mean of those 7 values (how far the loop moves) and the "
+        "hatched bar their SD (how unevenly that motion is spread along it). "
+        "Neither\nis a per-frame fluctuation: gmx integrates time out before "
+        "either reduction. Both rise together in flipped arms (LCA upright to "
+        "flipped: mean 0.345 to 0.477 A, spread 0.070 to 0.113 A).",
         va="top", ha="left", fontsize=8.5)
 
     fig.suptitle(
@@ -240,11 +282,12 @@ def main():
     print(f"wrote {args.out}")
 
     for col, label, scale, _fmt in BARS:
-        print(f"\n{col}")
-        for (nm, lig, flipped, lab) in STRATA:
-            r = stratum_rows(m, lig, flipped, lab)[col] * scale
-            print(f"   {nm.replace(chr(10), ' '):28s} n={len(r):3d}  "
-                  f"{r.mean():7.2f} +/- {r.std():6.2f}")
+        for c in (col if isinstance(col, tuple) else (col,)):
+            print(f"\n{c}")
+            for (nm, lig, flipped, lab) in STRATA:
+                r = stratum_rows(m, lig, flipped, lab)[c] * scale
+                print(f"   {nm.replace(chr(10), ' '):28s} n={len(r):3d}  "
+                      f"{r.mean():7.3f} +/- {r.std():6.3f}")
 
 
 if __name__ == "__main__":
