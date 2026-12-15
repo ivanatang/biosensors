@@ -127,6 +127,79 @@ def resolve_roles(heavy, lig: str, rmap: dict, key: str = "") -> dict:
     return {str(o): by_sdf[str(mapping[o])] for o in range(len(els))}
 
 
+# The route whose persistence is recorded. Run-length statistics are degenerate
+# where a route is almost always absent (no runs to average) or almost always
+# present (one censored run spanning the window). Measured across the 280-arm
+# cohort, wany_latch is the only route that avoids both: mean occupancy 0.420,
+# no arm above 0.98, and only 2.9 percent below 0.02, against 20 to 69 percent
+# near-zero for every other route and a further 19 to 25 percent saturated for
+# d_latch and engaged_latch. It is also orientation-agnostic, counting whichever
+# polar group reaches the latch rather than a named head-group atom.
+PERSIST_ROUTE = "wany_latch"
+
+
+def run_persistence(flags: np.ndarray, dt_ns: float) -> tuple:
+    """Averages how long a route holds once it forms.
+
+    Occupancy throws stability away: a route present in 40 percent of frames
+    looks identical whether it flickers on and off frame by frame or holds once
+    for 180 ns. This recovers that distinction, which was the one part of the
+    retired mean_run_duration_ns column that the per-residue water occupancies
+    could not reconstruct (they recovered the other four at R-squared 0.92+).
+
+    Runs touching either end of the window are right-censored: the route was
+    already holding when sampling began, or had not released when it ended, so
+    the observed stretch understates the real one. They are dropped whenever an
+    interior run remains. When every run touches an edge the observed stretches
+    are averaged as they stand, and the returned count makes that visible.
+
+    Args:
+        flags: Per-frame presence of the route. All-NaN means the route was
+            never scored (a trajectory carrying no solvent), as opposed to
+            scored and never formed.
+        dt_ns: Spacing between consecutive frames, in nanoseconds.
+
+    Returns:
+        Tuple of mean run duration in nanoseconds and the number of runs it was
+        averaged over. A route that never formed gives (0.0, 0); a route that
+        was never scored gives (nan, 0).
+    """
+    f = np.asarray(flags, dtype=float)
+    if f.size == 0 or np.all(np.isnan(f)):
+        return float("nan"), 0
+    on = np.nan_to_num(f, nan=0.0) > 0.5
+    if not on.any():
+        return 0.0, 0
+
+    # Run boundaries from the transitions of the padded signal.
+    edges = np.diff(np.concatenate(([0], on.view(np.int8), [0])))
+    starts = np.flatnonzero(edges == 1)
+    ends = np.flatnonzero(edges == -1)
+    lengths = (ends - starts) * dt_ns
+
+    interior = (starts > 0) & (ends < on.size)
+    if interior.any():
+        lengths = lengths[interior]
+    return float(lengths.mean()), int(lengths.size)
+
+
+def persistence_row(table: pd.DataFrame) -> dict:
+    """Builds the persistence summary for one arm's per-frame table.
+
+    Args:
+        table: Per-frame route table for a single arm, carrying t_ns and the
+            route named by PERSIST_ROUTE.
+
+    Returns:
+        Mapping with persist_latch (mean run duration in ns) and n_runs_latch.
+    """
+    if PERSIST_ROUTE not in table.columns or len(table) < 2:
+        return {"persist_latch": float("nan"), "n_runs_latch": 0}
+    dt = float(table["t_ns"].iloc[1] - table["t_ns"].iloc[0])
+    mean_ns, n_runs = run_persistence(table[PERSIST_ROUTE].to_numpy(), dt)
+    return {"persist_latch": mean_ns, "n_runs_latch": n_runs}
+
+
 def arm(job: dict) -> pd.DataFrame:
     """Scores every frame of one arm.
 
@@ -287,7 +360,9 @@ def main():
     summ = []
     for t in tabs:
         t.to_csv(f"{a.out}/{t.key.iloc[0]}_role.csv.gz", index=False)
-        summ.append(dict(key=t.key.iloc[0], **t.drop(columns=["key", "frame", "t_ns"]).mean().to_dict()))
+        summ.append(dict(key=t.key.iloc[0],
+                         **t.drop(columns=["key", "frame", "t_ns"]).mean().to_dict(),
+                         **persistence_row(t)))
     pd.DataFrame(summ).sort_values("key").to_csv(f"{a.out}/role_features_per_arm.csv", index=False)
     print(len(tabs), "arms ->", a.out)
 

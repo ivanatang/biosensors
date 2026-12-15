@@ -50,13 +50,15 @@ CORR_PRUNE_GROUPS = {"dw_pocket", "water_bridge"}
 # reproducible -0.005 AUC that the trimmed set does not (-0.0008, p = 0.52).
 # rb_fullany_donor is additionally a zero-variance column for LCA-3-S: its
 # 3-sulfate is acceptor-only, so the donor-mediated route cannot exist.
-ROLE_BRIDGE_COLS = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc"]
+ROLE_BRIDGE_COLS = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc",
+                    "rb_persist_latch"]
 
 # Every column the role-feature CSV can supply, which is what
 # build_ba_feat_table.py --role_bridge_csv keeps in the table. The model uses
 # ROLE_BRIDGE_COLS; the rest stay available for re-ablation without rebuilding.
 ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
-                        "rb_d_sc", "rb_d_site_nuc", "rb_d_site_tail"]
+                        "rb_d_sc", "rb_d_site_nuc", "rb_d_site_tail",
+                        "rb_persist_latch", "rb_n_runs_latch"]
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 
 N_SPLITS = 7
@@ -72,8 +74,9 @@ SCORING = {
 }
 
 
-def build_feature_group_cols(include_role_bridge: bool = False):
-    """Builds the 8-family feature-group column layout.
+def build_feature_group_cols(include_role_bridge: bool = False,
+                            include_water_bridge: bool = False):
+    """Builds the feature-group column layout.
 
     Mirrors ML_classification.ipynb's FEATURE_GROUP_COLS. Valid for any
     duration, since build_feat_table.py reproduces this exact column
@@ -86,6 +89,16 @@ def build_feature_group_cols(include_role_bridge: bool = False):
             raises a KeyError. Its own group, rather than folded into
             water_bridge, so GroupAwareSelector cannot drop it in favour of the
             correlated legacy triple-bridge columns.
+        include_water_bridge: Restores the retired legacy water_bridge family.
+            Off by default: four of its five columns are reconstructible from
+            the other families at R-squared 0.92 or better on held-out sequence
+            clusters, core_tail_delta alone accounting for all of it, because
+            delta_W_88 and delta_W_116 measure water-mediated occupancy at the
+            gate and the latch, the same quantity by another route. Its fifth
+            column, bridge persistence, now has a chemistry-derived counterpart
+            in role_bridge. The family also resolves head-group atoms by
+            identity, which is what blocks a third ligand. Pass True only to
+            reproduce a model trained before the removal.
 
     Returns:
         dict: Maps group name to its list of column names.
@@ -116,10 +129,11 @@ def build_feature_group_cols(include_role_bridge: bool = False):
                               "hydration_count_pocket_4A_early20_mean", "hydration_count_pocket_4A_late20_mean",
                               "hydration_count_pocket_4A_drift20", "hydration_count_pocket_4A_slope",
                               "hydration_count_pocket_4A_slope_per_ns"],
-        "water_bridge":     ["gate_bridge_occupancy", "triple_bridge_occupancy",
-                              "mean_n_triple_bridge_waters", "co_occurrence_occupancy",
-                              "mean_run_duration_ns"],
     }
+    if include_water_bridge:
+        groups["water_bridge"] = ["gate_bridge_occupancy", "triple_bridge_occupancy",
+                                  "mean_n_triple_bridge_waters",
+                                  "co_occurrence_occupancy", "mean_run_duration_ns"]
     if include_role_bridge:
         groups["role_bridge"] = list(ROLE_BRIDGE_COLS)
     return groups
@@ -138,7 +152,9 @@ def load_feat_table(path, sheet_name):
         group -> columns mapping from build_feature_group_cols.
     """
     df = pd.read_excel(path, sheet_name=sheet_name)
-    feature_group_cols = build_feature_group_cols()
+    # These tables predate the water_bridge removal and the notebooks that read
+    # them compare durations against published numbers, so the family stays.
+    feature_group_cols = build_feature_group_cols(include_water_bridge=True)
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
     return df, feature_cols, feature_group_cols
 

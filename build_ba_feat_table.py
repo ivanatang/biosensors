@@ -296,22 +296,17 @@ def main():
     df = df.merge(hyd, left_on="name", right_on="seq_id", how="left").drop(columns=["seq_id"])
     report(df, hyd_cols, n_base, "pocket hydration (4A)")
 
-    # ── Gate-latch-ligand water bridge ───────────────────────────────────────
-    wb_cols = ["gate_bridge_occupancy", "triple_bridge_occupancy",
-               "mean_n_triple_bridge_waters", "co_occurrence_occupancy",
-               "mean_run_duration_ns"]
-    wb = pd.read_csv(f"water_analysis/gate_latch_bridge_all_{cohort}_{TAG}_core_qfix.csv")[["seq_id"] + wb_cols]
-    df = df.merge(wb, left_on="name", right_on="seq_id", how="left").drop(columns=["seq_id"])
-    report(df, wb_cols, n_base, "gate-latch water bridge")
-    # A NaN duration means the triple bridge never formed, so there were no
-    # runs to average: zero is the value, not a gap. Matches the LCA table.
-    n_never_formed = int(df["mean_run_duration_ns"].isna().sum())
-    if n_never_formed:
-        print(f"      ({n_never_formed} arm(s) never formed a triple bridge; "
-              f"duration -> 0.0)")
-    df[wb_cols] = df[wb_cols].fillna(0.0)
+    # The legacy gate-latch water bridge family is not joined. Four of its five
+    # columns are reconstructible from the other families at R-squared 0.92 or
+    # better on held-out sequence clusters, core_tail_delta alone accounting for
+    # all of it: delta_W_88 and delta_W_116 are water-mediated occupancies at the
+    # gate and the latch, which is what the bridge columns were describing. The
+    # fifth, bridge persistence, is now computed from chemistry-derived roles as
+    # role_bridge's rb_persist_latch. Dropping the family also removes the last
+    # place in this table that resolves ligand atoms by name, which is what a
+    # third ligand cannot supply.
 
-    feature_cols = dw_cols + ct_type_cols + rmsf_cols + gl_cols + sb_cols + ct_cols + hyd_cols + wb_cols
+    feature_cols = dw_cols + ct_type_cols + rmsf_cols + gl_cols + sb_cols + ct_cols + hyd_cols
 
     # ── Arm metadata (NOT features) ──────────────────────────────────────────
     meta = arm_metadata(args.arm_csv)
