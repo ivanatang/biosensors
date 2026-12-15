@@ -334,7 +334,8 @@ def grouped_permutation_test(estimator, X, y, groups, cv, scoring="balanced_accu
     return observed, perm_scores, pval
 
 
-def make_pipeline(feature_group_cols, feature_cols, clf=None):
+def make_pipeline(feature_group_cols, feature_cols, clf=None,
+                  k_per_group=None, corr_prune_groups=None):
     """Builds the scale -> GroupAwareSelector -> classifier pipeline.
 
     Args:
@@ -345,6 +346,12 @@ def make_pipeline(feature_group_cols, feature_cols, clf=None):
         clf: Unfitted classifier for the final step. None builds the
             standard 500-tree balanced random forest, so the five callers
             that predate classifier swapping behave exactly as before.
+        k_per_group (dict | None): Overrides K_PER_GROUP. None uses it
+            unchanged. Only a group named here is capped at all, so widening
+            a family without adding an entry keeps every one of its columns.
+        corr_prune_groups: Overrides CORR_PRUNE_GROUPS. None uses it
+            unchanged. Same caveat: a family absent from this set is never
+            pruned, however correlated its columns are with each other.
 
     Returns:
         sklearn.pipeline.Pipeline: Unfitted pipeline.
@@ -356,8 +363,11 @@ def make_pipeline(feature_group_cols, feature_cols, clf=None):
                                       class_weight="balanced", random_state=RANDOM_STATE)
     return Pipeline([
         ("scale",  MinMaxScaler()),
-        ("select", GroupAwareSelector(groups=feature_groups, corr_prune_groups=CORR_PRUNE_GROUPS,
-                                       k_per_group=K_PER_GROUP)),
+        ("select", GroupAwareSelector(
+            groups=feature_groups,
+            corr_prune_groups=(CORR_PRUNE_GROUPS if corr_prune_groups is None
+                               else corr_prune_groups),
+            k_per_group=(K_PER_GROUP if k_per_group is None else k_per_group))),
         # The step name stays "rf" whatever the classifier is, because
         # qfix_shap_summary.py, qfix_ml_performance_plots.py,
         # ba_feature_importance_compare.py and ML_classification.ipynb all
