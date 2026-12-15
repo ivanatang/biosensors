@@ -50,8 +50,20 @@ CORR_PRUNE_GROUPS = {"dw_pocket", "water_bridge"}
 # reproducible -0.005 AUC that the trimmed set does not (-0.0008, p = 0.52).
 # rb_fullany_donor is additionally a zero-variance column for LCA-3-S: its
 # 3-sulfate is acceptor-only, so the donor-mediated route cannot exist.
+# The three geometry columns plus the spanning-bridge persistence, chosen by a
+# 20-seed paired sweep over the six candidates (analysis/ML/rb_subsets_persist).
+# Persistence carries no standalone signal there (-0.0012 pooled auc_oof, 5/20
+# seeds), so the run lengths only earn a place on top of the distances, and only
+# the spanning route does: this subset gives the largest vs-base gain of any
+# tested (+0.0051, 16/20, p=0.0012) and is the only one whose LCA-3-S penalty is
+# not significant (-0.0014, p=0.31, against -0.0037 at p=0.014 for the distances
+# alone). The gate-side and latch-side run lengths stay in the table as
+# censoring diagnostics. Caveat for anyone re-tuning: the differences between
+# subsets are all inside noise (this one vs the distances alone is p=0.65), so
+# the resolved claim is only that any distance-containing subset beats base
+# pooled while persistence alone does not.
 ROLE_BRIDGE_COLS = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc",
-                    "rb_persist_gate", "rb_persist_latch", "rb_persist_both"]
+                    "rb_persist_both"]
 
 # Every column the role-feature CSV can supply, which is what
 # build_ba_feat_table.py --role_bridge_csv keeps in the table. The model uses
@@ -97,9 +109,10 @@ def build_feature_group_cols(include_role_bridge: bool = False,
             clusters, core_tail_delta alone accounting for all of it, because
             delta_W_88 and delta_W_116 measure water-mediated occupancy at the
             gate and the latch, the same quantity by another route. Its fifth
-            column, bridge persistence, now has chemistry-derived counterparts
-            in role_bridge, for the gate side, the latch side and a single water
-            spanning both. The family also resolves head-group atoms by
+            column, bridge persistence, now has a chemistry-derived counterpart
+            in role_bridge's rb_persist_both, measuring how long a single water
+            spans the gate and the latch at once. The family also resolves
+            head-group atoms by
             identity, which is what blocks a third ligand. Pass True only to
             reproduce a model trained before the removal.
 

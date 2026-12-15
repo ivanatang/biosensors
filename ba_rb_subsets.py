@@ -30,7 +30,7 @@ from joblib import Parallel, delayed
 from ba_paired_seed_eval import evaluate, THRESHOLD_METRICS
 from ba_rb_ablation import paired_delta
 from ba_retrain_eval import prepare_mode
-from ml_utils import ROLE_BRIDGE_COLS, ROLE_BRIDGE_COLS_ALL, N_SPLITS
+from ml_utils import ROLE_BRIDGE_COLS_ALL, N_SPLITS
 from seq_utils import sequence_similarity_groups
 
 METRICS = ["auc_fold", "auc_oof"] + THRESHOLD_METRICS
@@ -41,9 +41,10 @@ METRICS = ["auc_fold", "auc_oof"] + THRESHOLD_METRICS
 # The earlier sweep chose tail+latch+nuc out of six geometry columns. Adding the
 # three persistence columns changes the question, so the subsets now separate the
 # geometry from the persistence and test whether the spanning bridge in
-# particular is what the geometry was missing. all6 is ROLE_BRIDGE_COLS, the six
-# the model carries, not ROLE_BRIDGE_COLS_ALL, which also holds the n_runs
-# diagnostics that exist to make censoring visible rather than to be features.
+# particular is what the geometry was missing. all6 is spelled out rather than
+# taken from ROLE_BRIDGE_COLS because this sweep is what trimmed that constant
+# to dist3+both: reading it from ml_utils would make a re-run silently compare
+# the winner against itself instead of against the six candidates.
 DIST3 = ["rb_d_site_tail", "rb_d_latch", "rb_d_site_nuc"]
 PERSIST3 = ["rb_persist_gate", "rb_persist_latch", "rb_persist_both"]
 
@@ -53,7 +54,7 @@ SUBSETS = {
     "persist3":      list(PERSIST3),
     "dist3+both":    DIST3 + ["rb_persist_both"],
     "dist3+latch":   DIST3 + ["rb_persist_latch"],
-    "all6":          list(ROLE_BRIDGE_COLS),
+    "all6":          DIST3 + PERSIST3,
 }
 
 
