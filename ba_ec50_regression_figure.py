@@ -99,22 +99,24 @@ def panel_scatter(ax, reg: pd.DataFrame, summ: pd.DataFrame, rho_clf: float):
                    zorder=3)
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
-    ax.set_xlabel("Measured EC50 (nM)", fontsize=9)
-    ax.set_ylabel("Predicted EC50 (nM)", fontsize=9)
+    ax.set_xlabel("Measured EC50 (nM, log scale)", fontsize=9)
+    ax.set_ylabel("Predicted EC50 (nM, log scale)", fontsize=9)
     ax.set_title("A   Out-of-fold prediction, all 87 binders", fontsize=10, loc="left")
     s = summ.loc["pooled"]
     ax.text(0.03, 0.97,
             f"R$^2$ {s.r2_mean:.3f} $\\pm$ {s.r2_std:.3f}\n"
             f"median error {s.fold_err_x_mean:.1f}-fold\n"
-            f"\nRank correlation with potency\n"
+            f"\nRank agreement with measured EC50\n(Spearman correlation)\n"
             f"  this regressor      {s.spearman_mean:.3f}\n"
             f"  classifier score   {rho_clf:.3f}",
             transform=ax.transAxes, va="top", ha="left", fontsize=8,
             bbox=dict(fc="white", ec="#CCCCCC", alpha=0.9, pad=3))
     h, _ = ax.get_legend_handles_labels()
     h += [Line2D([], [], color="black", lw=1, label="perfect"),
-          Line2D([], [], color="#9E9E9E", ls="--", lw=0.9, label="2-fold"),
-          Line2D([], [], color="#9E9E9E", ls=":", lw=0.9, label="3-fold")]
+          Line2D([], [], color="#9E9E9E", ls="--", lw=0.9,
+                 label="within 2x of measured"),
+          Line2D([], [], color="#9E9E9E", ls=":", lw=0.9,
+                 label="within 3x of measured")]
     ax.legend(handles=h, fontsize=7, loc="lower right", framealpha=0.9)
     ax.grid(True, alpha=0.4, which="major")
 
@@ -267,7 +269,12 @@ def main():
         "computed per seed then averaged, not once on\nseed-averaged "
         "predictions, which would report a 20-model ensemble rather than the "
         "single model anyone would run.\n"
-        f"A   Points are each arm's prediction averaged over seeds. Only 33% "
+        f"A   Points are each arm's prediction averaged over seeds. Axes are "
+        f"nanomolar on a log scale, not log units. The solid line is a perfect "
+        f"prediction and the dashed and dotted pairs bracket it at 2x and 3x "
+        f"the measured value\n(a point on the upper 2x line was predicted "
+        f"twice as weak as it is), which is the natural error band for a "
+        f"quantity whose own assay error is multiplicative. Only 33% "
         f"of arms land within 2-fold and 61% within 3-fold, so the predicted "
         f"value is not quotable. Pooled R2 is 0.438 against a ligand-identity-"
         f"only baseline of 0.163 and a\nshuffled-target control of -0.011, so "
