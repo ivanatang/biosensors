@@ -17,6 +17,7 @@ Usage:
 """
 import argparse
 import os
+import textwrap
 
 import numpy as np
 import pandas as pd
@@ -33,6 +34,9 @@ C_CLF = "#785EF0"
 C_RAND = "#9E9E9E"
 LIG_COLOR = {"LCAM": C_LCA, "LCA3S": C_LCA3S}
 POTENT_NM = 50.0
+CAPTION_PT = 8.5
+CAPTION_COLS = 225          # characters that fit across 17 inches at 8.5 pt
+CAPTION_LINE_FRAC = 0.0175  # one caption line as a fraction of figure height
 
 
 def load(oof_csv: str, summary_csv: str, ba_table: str, clf_oof: str) -> tuple:
@@ -237,8 +241,7 @@ def main():
     ks = [5, 10, 20, 30]
     cur = triage_curves(reg, clf, ks)
 
-    fig = plt.figure(figsize=(17, 6.6))
-    fig.set_layout_engine("constrained", rect=(0.005, 0.195, 0.99, 0.74))
+    fig = plt.figure(figsize=(17, 7.4))
     gs = fig.add_gridspec(1, 3)
     panel_scatter(fig.add_subplot(gs[0, 0]), reg, summ, rho_clf)
     panel_potency(fig.add_subplot(gs[0, 1]), cur, ks, med)
@@ -258,41 +261,54 @@ def main():
         "nonbinder, so this ranks potency among arms already known to bind and "
         "cannot replace the classifier.",
         fontsize=12.5)
-    fig.text(
-        0.012, 0.185,
+    # Wrapped programmatically rather than with hand-placed newlines. Every
+    # earlier edit to this text shifted the breaks, which is how a line came to
+    # run off the right edge and the last one off the bottom. CAPTION_COLS is
+    # tuned to the figure width at this font size; the bottom margin is then
+    # derived from the line count instead of guessed.
+    paras = [
         "All values are out-of-fold, 7-fold GroupKFold holding 0.875-identity "
         "sequence clusters whole, 20 fold-shuffle seeds, RandomForestRegressor "
         "on the same 106 features as the classifier. Target is log10 EC50; "
-        "replicates combine as a\ngeometric mean because the assay error is "
+        "replicates combine as a geometric mean because the assay error is "
         "multiplicative (within-arm SD 0.148 log units, a 1.4-fold spread). "
         "Error bars and shaded bands are 1 SD across the 20 seeds. B and C are "
-        "computed per seed then averaged, not once on\nseed-averaged "
+        "computed per seed then averaged, not once on seed-averaged "
         "predictions, which would report a 20-model ensemble rather than the "
-        "single model anyone would run.\n"
-        f"A   Points are each arm's prediction averaged over seeds. The solid "
-        f"line is a perfect "
-        f"prediction and the dashed and dotted pairs bracket it at 2x and 3x "
-        f"the measured value\n(a point on the upper 2x line was predicted "
-        f"twice as weak as it is), which is the natural error band for a "
-        f"quantity whose own assay error is multiplicative. Only 33% "
-        f"of arms land within 2-fold and 61% within 3-fold, so the predicted "
-        f"value is not quotable. Pooled R2 is 0.438 against a ligand-identity-"
-        f"only baseline of 0.163 and a\nshuffled-target control of -0.011, so "
-        f"the skill is real and the grouped folds are not leaking; the assay's "
-        f"own replicate error caps R2 at 0.92. Single-ligand R2 is 0.107 (LCA, "
-        f"51 arms) and 0.320 (LCA-3-S, 36 arms in only 16 clusters).\n"
-        f"B   Favours the regressor at every k (Wilcoxon over 20 seeds: "
+        "single model anyone would run.",
+
+        "A   Points are each arm's prediction averaged over seeds. The solid "
+        "line is a perfect prediction and the dashed and dotted pairs bracket "
+        "it at 2x and 3x the measured value (a point on the upper 2x line was "
+        "predicted twice as weak as it is), which is the natural error band "
+        "for a quantity whose own assay error is multiplicative. Only 33% of "
+        "arms land within 2-fold and 61% within 3-fold, so the predicted value "
+        "is not quotable. Pooled R2 is 0.438 against a ligand-identity-only "
+        "baseline of 0.163 and a shuffled-target control of -0.011, so the "
+        "skill is real and the grouped folds are not leaking; the assay's own "
+        "replicate error caps R2 at 0.92. Single-ligand R2 is 0.107 (LCA, 51 "
+        "arms) and 0.320 (LCA-3-S, 36 arms in only 16 clusters).",
+
+        "B   Favours the regressor at every k (Wilcoxon over 20 seeds: "
         + ", ".join(f"top {k} p={w[k]:.4f}" for k in ks) +
         "). A binary probability saturates once an arm is confidently a "
-        "binder, so it cannot separate 5 nM from 40 nM;\na continuous target "
+        "binder, so it cannot separate 5 nM from 40 nM; a continuous target "
         "keeps resolving inside that region. The win is specific to the sharp "
         "end: on a broad cut the classifier is BETTER, reaching 81.8% of picks "
-        "under 50 nM at top 20 against the regressor's 77.0%, and 69.5%\n"
-        "against 64.7% at top 30, both p<0.01 in the classifier's favour.\n"
+        "under 50 nM at top 20 against the regressor's 77.0%, and 69.5% "
+        "against 64.7% at top 30, both p<0.01 in the classifier's favour.",
+
         "Caveats   87 arms in 29 clusters, and the top-5 bars rest on 5 arms "
         "per seed. Prospectively this would be applied to PREDICTED binders, "
         "including false positives, which nothing here measures.",
-        va="top", ha="left", fontsize=8.5)
+    ]
+    lines = [l for para in paras
+             for l in textwrap.wrap(para, CAPTION_COLS, break_long_words=False)]
+    bottom = 0.012 + len(lines) * CAPTION_LINE_FRAC
+    fig.set_layout_engine("constrained",
+                          rect=(0.005, bottom, 0.99, 0.945 - bottom))
+    fig.text(0.012, bottom - 0.008, "\n".join(lines), va="top", ha="left",
+             fontsize=CAPTION_PT)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     fig.savefig(args.out, dpi=300)
