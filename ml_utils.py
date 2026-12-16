@@ -202,6 +202,28 @@ def _feature_score(x_col, y):
     return best
 
 
+def _feature_score_regression(x_col, y):
+    """Scores one feature's association with a continuous target.
+
+    The classification scorer is |AUC - 0.5|, which needs classes. Handed a
+    continuous y it would treat every distinct value as its own class and run
+    a one-vs-rest AUC with a single positive each, which is meaningless. Rank
+    correlation is the regression analogue: monotonic, scale-free, and like
+    AUC it is 0 for no association.
+
+    Args:
+        x_col: Feature values, one per sample.
+        y: Continuous target, one per sample.
+
+    Returns:
+        float: |Spearman rho|, or 0.0 when it is undefined (a constant column).
+    """
+    if np.std(x_col) == 0 or np.std(y) == 0:
+        return 0.0
+    rho = spearmanr(x_col, y).statistic
+    return 0.0 if np.isnan(rho) else abs(float(rho))
+
+
 class GroupAwareSelector(BaseEstimator, TransformerMixin):
     """Feature selector that prunes and budgets columns within named groups.
 
@@ -219,11 +241,14 @@ class GroupAwareSelector(BaseEstimator, TransformerMixin):
             into the same cluster, keeping one representative (default: 0.8).
     """
     def __init__(self, groups, corr_prune_groups=frozenset(), k_per_group=None,
-                 corr_threshold=0.8):
+                 corr_threshold=0.8, score_func=None):
         self.groups = groups
         self.corr_prune_groups = corr_prune_groups
         self.k_per_group = k_per_group or {}
         self.corr_threshold = corr_threshold
+        # None keeps the classification scorer, so every caller that predates
+        # the regression work selects exactly the features it selected before.
+        self.score_func = score_func
 
     def fit(self, X, y):
         """Prunes and budgets each group's columns, storing the selection.
@@ -238,6 +263,7 @@ class GroupAwareSelector(BaseEstimator, TransformerMixin):
         """
         X = np.asarray(X)
         y = np.asarray(y)
+        scorer = self.score_func if self.score_func is not None else _feature_score
         selected = []
         self.group_report_ = {}
 
@@ -263,7 +289,7 @@ class GroupAwareSelector(BaseEstimator, TransformerMixin):
                 reps = []
                 for cid in np.unique(cluster_ids):
                     members = valid[cluster_ids == cid]
-                    scores = [_feature_score(X[:, m], y) for m in members]
+                    scores = [scorer(X[:, m], y) for m in members]
                     reps.append(members[int(np.argmax(scores))])
                 pruned = np.array(reps)
             else:
@@ -271,7 +297,7 @@ class GroupAwareSelector(BaseEstimator, TransformerMixin):
 
             k = self.k_per_group.get(gname)
             if k is not None and len(pruned) > k:
-                scores = np.array([_feature_score(X[:, m], y) for m in pruned])
+                scores = np.array([scorer(X[:, m], y) for m in pruned])
                 top_k = pruned[np.argsort(scores)[-k:]]
             else:
                 top_k = pruned
@@ -335,7 +361,7 @@ def grouped_permutation_test(estimator, X, y, groups, cv, scoring="balanced_accu
 
 
 def make_pipeline(feature_group_cols, feature_cols, clf=None,
-                  k_per_group=None, corr_prune_groups=None):
+                  k_per_group=None, corr_prune_groups=None, score_func=None):
     """Builds the scale -> GroupAwareSelector -> classifier pipeline.
 
     Args:
@@ -352,6 +378,9 @@ def make_pipeline(feature_group_cols, feature_cols, clf=None,
         corr_prune_groups: Overrides CORR_PRUNE_GROUPS. None uses it
             unchanged. Same caveat: a family absent from this set is never
             pruned, however correlated its columns are with each other.
+        score_func: Per-feature scorer for the selector's top-k cap. None
+            keeps the |AUC - 0.5| classification scorer. Pass
+            _feature_score_regression for a continuous target.
 
     Returns:
         sklearn.pipeline.Pipeline: Unfitted pipeline.
@@ -367,7 +396,8 @@ def make_pipeline(feature_group_cols, feature_cols, clf=None,
             groups=feature_groups,
             corr_prune_groups=(CORR_PRUNE_GROUPS if corr_prune_groups is None
                                else corr_prune_groups),
-            k_per_group=(K_PER_GROUP if k_per_group is None else k_per_group))),
+            k_per_group=(K_PER_GROUP if k_per_group is None else k_per_group),
+            score_func=score_func)),
         # The step name stays "rf" whatever the classifier is, because
         # qfix_shap_summary.py, qfix_ml_performance_plots.py,
         # ba_feature_importance_compare.py and ML_classification.ipynb all
