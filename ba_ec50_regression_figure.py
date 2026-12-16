@@ -70,13 +70,19 @@ def load(oof_csv: str, summary_csv: str, ba_table: str, clf_oof: str) -> tuple:
     return reg, summ, clf
 
 
-def panel_scatter(ax, reg: pd.DataFrame, summ: pd.DataFrame):
+def panel_scatter(ax, reg: pd.DataFrame, summ: pd.DataFrame, rho_clf: float):
     """Plots observed against predicted EC50 on log axes.
+
+    Carries both rank correlations, because the figure's claim is that the
+    value is not usable but the order is, and "better ordering than what" only
+    means something next to the classifier the project already runs.
 
     Args:
         ax: Axes to draw on.
         reg: Per-seed regressor predictions.
         summ: Per-mode summary, for the headline metrics.
+        rho_clf: Mean Spearman of the classifier's probability against
+            measured potency, over the same seeds and arms.
     """
     a = (reg.groupby("arm")
             .agg(y=("y", "first"), pred=("pred", "mean"),
@@ -99,8 +105,10 @@ def panel_scatter(ax, reg: pd.DataFrame, summ: pd.DataFrame):
     s = summ.loc["pooled"]
     ax.text(0.03, 0.97,
             f"R$^2$ {s.r2_mean:.3f} $\\pm$ {s.r2_std:.3f}\n"
-            f"Spearman {s.spearman_mean:.3f}\n"
-            f"median error {s.fold_err_x_mean:.1f}-fold",
+            f"median error {s.fold_err_x_mean:.1f}-fold\n"
+            f"\nRank correlation with potency\n"
+            f"  this regressor      {s.spearman_mean:.3f}\n"
+            f"  classifier score   {rho_clf:.3f}",
             transform=ax.transAxes, va="top", ha="left", fontsize=8,
             bbox=dict(fc="white", ec="#CCCCCC", alpha=0.9, pad=3))
     h, _ = ax.get_legend_handles_labels()
@@ -110,45 +118,6 @@ def panel_scatter(ax, reg: pd.DataFrame, summ: pd.DataFrame):
     ax.legend(handles=h, fontsize=7, loc="lower right", framealpha=0.9)
     ax.grid(True, alpha=0.4, which="major")
 
-
-def panel_modes(ax, summ: pd.DataFrame):
-    """Plots R-squared per mode against the two baselines and the noise ceiling.
-
-    Args:
-        ax: Axes to draw on.
-        summ: Per-mode summary.
-    """
-    order = ["pooled", "lcam", "lca3s"]
-    names = ["Pooled\n87 arms\n29 clusters", "LCA only\n51 arms\n27 clusters",
-             "LCA-3-S only\n36 arms\n16 clusters"]
-    x = np.arange(len(order))
-    w = 0.26
-    for off, col, colour, hatch, lab in [
-            (-w, "r2", C_REG, None, "MD-feature model"),
-            (0.0, "r2_ligand_only", C_RAND, "////", "ligand identity only"),
-            (w, "r2_shuffled", "#E0E0E0", "xx", "shuffled target (leak check)")]:
-        v = [summ.loc[m, f"{col}_mean"] for m in order]
-        e = [summ.loc[m, f"{col}_std"] for m in order]
-        ax.bar(x + off, v, w, yerr=e, capsize=3, color=colour, hatch=hatch,
-               edgecolor="white", linewidth=0.6, label=lab,
-               error_kw=dict(lw=1, ecolor="black"))
-        for xi, vi, ei in zip(x, v, e):
-            ax.text(xi + off, vi + ei + 0.025 if vi >= 0 else vi - ei - 0.06,
-                    f"{vi:+.2f}", ha="center",
-                    va="bottom" if vi >= 0 else "top", fontsize=6.5)
-    for xi, m in zip(x, order):
-        c = summ.loc[m, "noise_ceiling_r2"]
-        ax.plot([xi - 0.42, xi + 0.42], [c, c], color="#DC267F", ls="--", lw=1.2)
-        ax.text(xi, c + 0.02, f"assay ceiling {c:.2f}", ha="center", fontsize=6.5,
-                color="#DC267F")
-    ax.axhline(0, color="black", lw=0.8)
-    ax.set_xticks(x); ax.set_xticklabels(names, fontsize=7.5)
-    ax.set_ylabel("Out-of-fold R$^2$ on log$_{10}$ EC50", fontsize=9)
-    ax.set_ylim(-0.45, 1.05)
-    ax.set_title("B   Skill is real, and not just the ligand offset",
-                 fontsize=10, loc="left")
-    ax.legend(fontsize=7, loc="lower left", framealpha=0.9)
-    ax.grid(True, alpha=0.4, axis="y")
 
 
 def triage_curves(reg: pd.DataFrame, clf: pd.DataFrame, ks) -> dict:
@@ -177,30 +146,6 @@ def triage_curves(reg: pd.DataFrame, clf: pd.DataFrame, ks) -> dict:
     return out
 
 
-def panel_hitrate(ax, cur: dict, ks, base: float):
-    """Plots the fraction of top-k picks that are potent, both rankings.
-
-    Args:
-        ax: Axes to draw on.
-        cur: Output of triage_curves.
-        ks: Pick sizes.
-        base: Cohort-wide fraction under the potency threshold.
-    """
-    for key, colour, lab in [("reg_hit", C_REG, "EC50 regressor"),
-                             ("clf_hit", C_CLF, "classifier probability")]:
-        m, sd = cur[key].mean(1), cur[key].std(1)
-        ax.plot(ks, 100 * m, "-o", ms=4, color=colour, label=lab)
-        ax.fill_between(ks, 100 * (m - sd), 100 * (m + sd), color=colour, alpha=0.18)
-    ax.axhline(100 * base, color=C_RAND, ls="--", lw=1.2,
-               label=f"random order ({100 * base:.0f}%)")
-    ax.set_xlabel("Arms assayed (top k of 87)", fontsize=9)
-    ax.set_ylabel(f"Picks under {POTENT_NM:.0f} nM (%)", fontsize=9)
-    ax.set_title("C   Broad cut: the classifier already does this",
-                 fontsize=10, loc="left")
-    ax.set_ylim(30, 105)
-    ax.legend(fontsize=7, loc="upper right", framealpha=0.9)
-    ax.grid(True, alpha=0.4)
-
 
 def panel_potency(ax, cur: dict, ks, cohort_med: float):
     """Plots how potent the top-k picks actually are, both rankings.
@@ -225,7 +170,7 @@ def panel_potency(ax, cur: dict, ks, cohort_med: float):
                label=f"cohort median ({cohort_med:.0f} nM)")
     ax.set_xticks(x); ax.set_xticklabels([f"top {k}" for k in ks], fontsize=8)
     ax.set_ylabel("Median measured EC50\nof the picked arms (nM)", fontsize=9)
-    ax.set_title("D   Sharp cut: the regressor finds the tightest binders",
+    ax.set_title("B   The regressor finds the tightest binders",
                  fontsize=10, loc="left")
     ax.set_ylim(0, 35)
     ax.legend(fontsize=7, loc="upper left", framealpha=0.9)
@@ -259,7 +204,7 @@ def panel_depth(ax, reg: pd.DataFrame, clf: pd.DataFrame, thr_nM: float = 10.0):
     ax.set_xlabel(f"Arms assayed (of {n})", fontsize=9)
     ax.set_ylabel(f"Arms under {thr_nM:.0f} nM found (%)\n"
                   f"({n_pot} exist)", fontsize=9)
-    ax.set_title("E   Half the single-digit-nM arms in ~11 assays",
+    ax.set_title("C   Half the single-digit-nM arms in ~11 assays",
                  fontsize=10, loc="left")
     ax.set_xlim(0, n); ax.set_ylim(0, 102)
     ax.legend(fontsize=7, loc="lower right", framealpha=0.9)
@@ -279,19 +224,23 @@ def main():
 
     reg, summ, clf = load(args.oof, args.summary, args.ba_table, args.clf_oof)
     base = reg[reg.seed == 0]
-    frac = float((base.ec50 < POTENT_NM).mean())
     med = float(base.ec50.median())
+    seeds = sorted(reg.seed.unique())
+    # Both rank correlations are against measured potency on the same arms and
+    # the same folds. The classifier's probability runs the other way (higher
+    # means more likely to bind, so tighter), hence the sign flip.
+    rho_clf = float(np.mean([spearmanr(clf[clf.seed == s].ec50,
+                                       -clf[clf.seed == s].prob).statistic
+                             for s in seeds]))
     ks = [5, 10, 20, 30]
     cur = triage_curves(reg, clf, ks)
 
-    fig = plt.figure(figsize=(17, 10.2))
-    fig.set_layout_engine("constrained", rect=(0.005, 0.085, 0.99, 0.9))
-    gs = fig.add_gridspec(2, 6)
-    panel_scatter(fig.add_subplot(gs[0, 0:2]), reg, summ)
-    panel_modes(fig.add_subplot(gs[0, 2:4]), summ)
-    panel_hitrate(fig.add_subplot(gs[0, 4:6]), cur, ks, frac)
-    panel_potency(fig.add_subplot(gs[1, 0:3]), cur, ks, med)
-    panel_depth(fig.add_subplot(gs[1, 3:6]), reg, clf)
+    fig = plt.figure(figsize=(17, 6.6))
+    fig.set_layout_engine("constrained", rect=(0.005, 0.195, 0.99, 0.74))
+    gs = fig.add_gridspec(1, 3)
+    panel_scatter(fig.add_subplot(gs[0, 0]), reg, summ, rho_clf)
+    panel_potency(fig.add_subplot(gs[0, 1]), cur, ks, med)
+    panel_depth(fig.add_subplot(gs[0, 2]), reg, clf)
 
     # The paired test behind panel D's claim, stated rather than implied.
     w = {k: wilcoxon(cur["reg_med"][i], cur["clf_med"][i])[1]
@@ -308,29 +257,34 @@ def main():
         "cannot replace the classifier.",
         fontsize=12.5)
     fig.text(
-        0.012, 0.078,
+        0.012, 0.185,
         "All values are out-of-fold, 7-fold GroupKFold holding 0.875-identity "
         "sequence clusters whole, 20 fold-shuffle seeds, RandomForestRegressor "
-        "on the same 105 features (106 pooled) as the classifier. Target is "
-        "log10 EC50;\nreplicates combine as a geometric mean because the assay "
-        "error is multiplicative (within-arm SD 0.148 log units, a 1.4-fold "
-        "spread). Shaded bands and error bars are 1 SD across the 20 seeds.\n"
-        f"A   Points are each arm's prediction averaged over seeds. Scatter is "
-        f"wide: only 33% of arms land within 2-fold and 61% within 3-fold, so "
-        f"the predicted value is not quotable.   B   The shuffled control sits "
-        f"at zero, so grouped folds are not leaking.\n"
-        f"C, D   Computed per seed then averaged. The classifier's probability "
-        f"saturates once an arm is confidently a binder, so it cannot separate "
-        f"5 nM from 40 nM; the regressor keeps resolving inside that region. "
-        f"The top-k medians in D\n"
-        f"favour the regressor at every k (Wilcoxon over 20 seeds: "
+        "on the same 106 features as the classifier. Target is log10 EC50; "
+        "replicates combine as a\ngeometric mean because the assay error is "
+        "multiplicative (within-arm SD 0.148 log units, a 1.4-fold spread). "
+        "Error bars and shaded bands are 1 SD across the 20 seeds. B and C are "
+        "computed per seed then averaged, not once on\nseed-averaged "
+        "predictions, which would report a 20-model ensemble rather than the "
+        "single model anyone would run.\n"
+        f"A   Points are each arm's prediction averaged over seeds. Only 33% "
+        f"of arms land within 2-fold and 61% within 3-fold, so the predicted "
+        f"value is not quotable. Pooled R2 is 0.438 against a ligand-identity-"
+        f"only baseline of 0.163 and a\nshuffled-target control of -0.011, so "
+        f"the skill is real and the grouped folds are not leaking; the assay's "
+        f"own replicate error caps R2 at 0.92. Single-ligand R2 is 0.107 (LCA, "
+        f"51 arms) and 0.320 (LCA-3-S, 36 arms in only 16 clusters).\n"
+        f"B   Favours the regressor at every k (Wilcoxon over 20 seeds: "
         + ", ".join(f"top {k} p={w[k]:.4f}" for k in ks) +
-        f"), while C shows the classifier is as good or better for a broad cut "
-        f"(top 20 and top 30, p<0.01 in its favour).\n"
-        f"Caveats   87 arms in 29 clusters, and the top-5 bars rest on 5 arms "
-        f"per seed. Pooled Spearman is {rho:.3f}. Prospectively this would be "
-        f"applied to PREDICTED binders, including false positives, which "
-        f"nothing here measures.",
+        "). A binary probability saturates once an arm is confidently a "
+        "binder, so it cannot separate 5 nM from 40 nM;\na continuous target "
+        "keeps resolving inside that region. The win is specific to the sharp "
+        "end: on a broad cut the classifier is BETTER, reaching 81.8% of picks "
+        "under 50 nM at top 20 against the regressor's 77.0%, and 69.5%\n"
+        "against 64.7% at top 30, both p<0.01 in the classifier's favour.\n"
+        "Caveats   87 arms in 29 clusters, and the top-5 bars rest on 5 arms "
+        "per seed. Prospectively this would be applied to PREDICTED binders, "
+        "including false positives, which nothing here measures.",
         va="top", ha="left", fontsize=8.5)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
