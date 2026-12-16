@@ -99,8 +99,8 @@ def panel_scatter(ax, reg: pd.DataFrame, summ: pd.DataFrame, rho_clf: float):
                    zorder=3)
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
-    ax.set_xlabel("Measured EC50 (nM, log scale)", fontsize=9)
-    ax.set_ylabel("Predicted EC50 (nM, log scale)", fontsize=9)
+    ax.set_xlabel("Measured EC50 (nM)", fontsize=9)
+    ax.set_ylabel("Predicted EC50 (nM)", fontsize=9)
     ax.set_title("A   Out-of-fold prediction, all 87 binders", fontsize=10, loc="left")
     s = summ.loc["pooled"]
     ax.text(0.03, 0.97,
@@ -269,8 +269,8 @@ def main():
         "computed per seed then averaged, not once on\nseed-averaged "
         "predictions, which would report a 20-model ensemble rather than the "
         "single model anyone would run.\n"
-        f"A   Points are each arm's prediction averaged over seeds. Axes are "
-        f"nanomolar on a log scale, not log units. The solid line is a perfect "
+        f"A   Points are each arm's prediction averaged over seeds. The solid "
+        f"line is a perfect "
         f"prediction and the dashed and dotted pairs bracket it at 2x and 3x "
         f"the measured value\n(a point on the upper 2x line was predicted "
         f"twice as weak as it is), which is the natural error band for a "
