@@ -47,7 +47,12 @@ PANELS = [
      "sulfate up, anchored on Arg116"),
     ("lcam_1047", "LCA, upright",
      "3-hydroxyl up, one weak donor"),
-    ("lcam_0973", "LCA, flipped",
+    # Was lcam_0973 until 2026-12-17, when that arm was excluded from the
+    # model as a nonspecific binder (ba_excluded_arms.csv). lcam_rs0015 is the
+    # replacement: of the ten LCA flipped binders that remain, it sits closest
+    # to that stratum's median on latch engagement and on both site distances,
+    # so the panel still shows a typical member rather than an extreme one.
+    ("lcam_rs0015", "LCA, flipped",
      "carboxylate up, 3-OH points down"),
     ("lca3s_0739", "LCA-3-S, flipped",
      "the only one: sulfate points down"),

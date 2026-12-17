@@ -1,4 +1,4 @@
 seq_id,arm,design,Ligand,Label,Group,pdb,reason,excluded_on,source
-lcam_0973_binder,lcam_0973,BA_PYR1_0973,LCAM,1,Binder,BA_PYR1_0973__LCAM__seed5.pdb,nonspecific binder,2026-12-17,experimental collaborator
-lca3s_0973_nb,lca3s_0973,BA_PYR1_0973,LCA3S,0,False Positive,BA_PYR1_0973__LCA3S__seed3.pdb,nonspecific binder,2026-12-17,experimental collaborator
-lcam_rs0009_binder,lcam_rs0009,RS_PYR1_0009,LCAM,1,Binder,RS_PYR1_0009__LCAM__seed1.pdb,nonspecific binder,2026-12-17,experimental collaborator
+lcam_0973_binder,lcam_0973,BA_PYR1_0973,LCAM,1,Binder,BA_PYR1_0973__LCAM__seed5.pdb,nonspecific binder; titration_positive for LCAM,2026-12-17,experimental collaborator
+lca3s_0973_nb,lca3s_0973,BA_PYR1_0973,LCA3S,0,False Positive,BA_PYR1_0973__LCA3S__seed3.pdb,same clone as lcam_0973 (clone 26); correctly negative for LCA3S but excluded with its design,2026-12-17,experimental collaborator
+lcam_rs0009_binder,lcam_rs0009,RS_PYR1_0009,LCAM,1,Binder,RS_PYR1_0009__LCAM__seed1.pdb,nonspecific binder; titration_positive for LCAM,2026-12-17,experimental collaborator

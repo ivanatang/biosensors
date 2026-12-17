@@ -14,7 +14,7 @@ throughout this project.
 
 Usage:
     python pymol_renders/ba_mechanism_frames.py --cache_dir DIR --out_dir DIR \
-        --arms lca3s_1047 lcam_1047 lcam_0973 lca3s_0739
+        --arms lca3s_1047 lcam_1047 lcam_rs0015 lca3s_0739
 """
 import argparse
 import json
@@ -53,7 +53,7 @@ def find_cache(arm: str, dirs) -> str:
     """Locates the directory holding an arm's cached pdb and xtc.
 
     Args:
-        arm: Arm key, e.g. "lcam_0973".
+        arm: Arm key, e.g. "lcam_rs0015".
         dirs: Directories to search, in order.
 
     Returns:
