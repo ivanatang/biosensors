@@ -35,10 +35,24 @@ from sklearn.metrics import (confusion_matrix, precision_recall_curve,
 # Fail Geometry and would read as arm groups rather than as prediction tasks.
 TASK_COLOR = {"lca95": "#785EF0", "lcam": "#648FFF",
               "lca3s": "#FFB000", "pooled": "#DC267F"}
-TASK_LABEL = {"lca95": "LCA, original 95 seqs",
-              "lcam": "LCA only (145 arms)",
-              "lca3s": "LCA-3-S only (135 arms)",
-              "pooled": "Pooled (280 arms)"}
+# Arm counts are filled in from the summary rather than written here. They were
+# hardcoded until the 2026-12-17 exclusions moved every one of them, which a
+# literal label would have kept reporting wrongly on every later rebuild.
+TASK_STEM = {"lca95": "LCA, original 95 seqs", "lcam": "LCA only",
+             "lca3s": "LCA-3-S only", "pooled": "Pooled"}
+
+
+def task_label(summ, task: str) -> str:
+    """Names a task with the arm count the run actually used.
+
+    Args:
+        summ: Per-task summary table carrying n_arms.
+        task: Task key.
+
+    Returns:
+        str: e.g. "Pooled (277 arms)".
+    """
+    return f"{TASK_STEM[task]} ({int(summ.loc[task, 'n_arms'])} arms)"
 TASK_SHORT = {"lca95": "LCA\n95 seqs", "lcam": "LCA\nonly",
               "lca3s": "LCA-3-S\nonly", "pooled": "Pooled"}
 TASK_ORDER = ["lca95", "lcam", "lca3s", "pooled"]
@@ -157,10 +171,10 @@ def panel_curves(ax, oof, tasks, kind, summ):
     for t in tasks:
         if kind == "roc":
             m, sd = mean_roc(oof, t)
-            lab = f"{TASK_LABEL[t]}\nAUC {summ.loc[t, 'auc_oof_mean']:.3f}"
+            lab = f"{task_label(summ, t)}\nAUC {summ.loc[t, 'auc_oof_mean']:.3f}"
         else:
             m, sd = mean_pr(oof, t)
-            lab = f"{TASK_LABEL[t]}\nAP {summ.loc[t, 'ap_oof_mean']:.3f}"
+            lab = f"{task_label(summ, t)}\nAP {summ.loc[t, 'ap_oof_mean']:.3f}"
         ax.plot(GRID, m, color=TASK_COLOR[t], lw=2, label=lab)
         ax.fill_between(GRID, m - sd, m + sd, color=TASK_COLOR[t], alpha=0.15, lw=0)
     if kind == "roc":
@@ -213,7 +227,7 @@ def panel_bars(ax, summ, tasks, value_rotation: int = 90, value_fontsize: float 
         errs = [summ.loc[t, f"{k}_std"] for k, _ in BAR_METRICS]
         pos = x + (i - (n - 1) / 2) * width
         ax.bar(pos, vals, width, yerr=errs, capsize=2.5, color=TASK_COLOR[t],
-               label=TASK_LABEL[t], error_kw=dict(lw=1, ecolor="black"))
+               label=task_label(summ, t), error_kw=dict(lw=1, ecolor="black"))
         for xp, v, e in zip(pos, vals, errs):
             ax.text(xp, v + e + 0.015, f"{v:.3f}", ha="center", va="bottom",
                     rotation=value_rotation, fontsize=value_fontsize,
@@ -360,7 +374,7 @@ def role_bridge_note(summ, tasks):
     bits = []
     for t in short:
         dropped = str(summ.loc[t, "role_bridge_dropped"] or "").replace(";", ", ")
-        bits.append(f"{TASK_LABEL[t]} runs on {int(summ.loc[t, 'n_role_bridge'])} of "
+        bits.append(f"{task_label(summ, t)} runs on {int(summ.loc[t, 'n_role_bridge'])} of "
                     f"{full} role_bridge columns (no {dropped}: those trajectories "
                     f"were archived without solvent)")
     return "; ".join(bits)

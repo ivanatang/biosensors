@@ -151,8 +151,8 @@ def main():
     fig.text(0.012, 0.045,
              "Each arm is the one nearest its own identity group's median RMSF at "
              "163, picked without reference to the binding label. Bars cover every "
-             "upright LCA arm with that residue (38 Gly, 9 Ile, 19 Leu, 2 Tyr, 27 "
-             "Phe), not just the arm drawn.\n"
+             "upright LCA arm with that residue, not just the arm drawn; the "
+             "heading above each render gives its group's size.\n"
              "Glycine has no side chain at all, so its bar in the third panel is "
              "zero and its render marks the position with a single CA sphere, "
              "there being no side chain to draw. The "
