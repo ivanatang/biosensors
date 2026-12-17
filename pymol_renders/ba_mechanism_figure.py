@@ -19,6 +19,7 @@ Usage:
 import argparse
 import json
 import os
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -29,6 +30,11 @@ from matplotlib.patches import Patch
 from scipy.stats import fisher_exact
 import numpy as np
 import pandas as pd
+
+# This figure names its exemplar arms in code, so it needs the repo root's
+# exclusion list to refuse to render an arm the model no longer uses.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from ba_exclusions import assert_not_excluded, read_ba_table
 
 C_NUC = "#FFB000"
 C_TAIL = "#DC267F"
@@ -116,7 +122,7 @@ def load_cohort(ba_table: str, role_csv: str) -> pd.DataFrame:
     Returns:
         DataFrame with one row per arm, carrying ligand and pose columns.
     """
-    d = pd.read_csv(ba_table)
+    d = read_ba_table(ba_table)
     d["arm"] = d["name"].str.split("_").str[:2].str.join("_")
     r = pd.read_csv(role_csv)
     m = d.merge(r, left_on="arm", right_on="key")
@@ -316,6 +322,13 @@ def panel_pose_rate(ax, m: pd.DataFrame):
 def main():
     """Builds the combined structural and quantitative mechanism figure."""
     args = parse_args()
+    # A panel's arm is a hand-picked exemplar standing for a whole stratum, so
+    # an excluded arm cannot be dropped silently here the way a table row can:
+    # it would either leave an empty panel or illustrate the claim with an arm
+    # the model no longer trains on. Fail instead, and make the replacement a
+    # deliberate choice.
+    assert_not_excluded([arm for arm, _, _ in PANELS],
+                        context=f"{os.path.basename(__file__)} PANELS")
     m = load_cohort(args.ba_table, args.role_csv)
     frames = {}
     if os.path.exists(args.frames_json):

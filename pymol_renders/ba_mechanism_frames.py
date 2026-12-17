@@ -24,8 +24,10 @@ import sys
 import MDAnalysis as mda
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                 "role_features_test"))
+from ba_exclusions import assert_not_excluded  # noqa: E402
 from role_features import resolve_roles  # noqa: E402
 
 SITE_CUT = 4.0
@@ -114,6 +116,9 @@ def representative_frame(arm: str, cache: str, rmap: dict):
 def main():
     """Writes a representative-frame PDB for every requested arm."""
     args = parse_args()
+    # The frames this writes feed the mechanism figure's exemplar panels, so
+    # an excluded arm is refused at the source rather than one step later.
+    assert_not_excluded(args.arms, context="--arms")
     rmap = json.load(open(args.map))
     os.makedirs(args.out_dir, exist_ok=True)
     meta = {}

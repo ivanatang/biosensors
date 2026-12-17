@@ -28,6 +28,7 @@ import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold, cross_validate, cross_val_predict
 from sklearn.metrics import confusion_matrix, classification_report
 
+from ba_exclusions import read_ba_table
 from ml_utils import (make_pipeline, grouped_permutation_test, SCORING, N_SPLITS,
                       RANDOM_STATE, ROLE_BRIDGE_COLS,
                       ROLE_BRIDGE_COLS_ALL)
@@ -131,7 +132,10 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
         feature_group_cols["role_bridge"] = list(cols)
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
 
-    ba = pd.read_csv(ba_table)
+    # Arms the collaborators reclassified are dropped here rather than in each
+    # caller: prepare_mode is the shared entry point for every bile-acid
+    # model script, so one filter covers them all. See ba_exclusions.py.
+    ba = read_ba_table(ba_table, verbose=verbose)
     if mode == "lcam":
         ba = ba[ba["Ligand"] == "LCAM"]
     elif mode == "lca3s":
