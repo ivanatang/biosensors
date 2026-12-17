@@ -78,7 +78,7 @@ def main():
     # feat_table_500ns.xlsx alone only carries the dw_pocket/contact_type/
     # rmsf columns, so gate-latch RMSD, salt bridge, core/tail delta,
     # hydration, and water bridge still need merging in at runtime.
-    std_full, feature_group_cols = load_baseline_df()
+    std_full, feature_group_cols = load_baseline_df(qfix=False)  # this script's baseline is the pre-fix run
     std_full = std_full.set_index("name")
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
     missing_std = set(target_seq_ids) - set(std_full.index)

@@ -93,7 +93,7 @@ def panel(ax, df, col, ylabel):
 def build_qfix_cohort(qfix_table, target_seq_list):
     """Builds the fully qfix-corrected cohort dataframe (see qfix_ml_performance_plots.py)."""
     target_seq_ids = load_target_seq_ids(target_seq_list)
-    df, feature_group_cols = load_baseline_df()
+    df, feature_group_cols = load_baseline_df(qfix=False)  # this script's baseline is the pre-fix run
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
     qfix = pd.read_csv(qfix_table).set_index("name")
     df_qfix = df.copy()

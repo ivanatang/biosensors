@@ -21,8 +21,7 @@ be drawn from the same predictions the metrics come from, rather than from a
 separate fit that could disagree with them.
 
 Usage:
-    python ba_task_perf_eval.py --ba_table ba_500ns_feat_table_280_orient.csv \
-        --role95_csv role_features_test/role_features_per_arm_95.csv \
+    python ba_task_perf_eval.py --ba_table ba_500ns_feat_table_280_persist.csv \
         --out_prefix analysis/ML/task_perf/ba_task_perf
 """
 import argparse
@@ -49,10 +48,10 @@ def parse_args():
     """
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--ba_table", default="ba_500ns_feat_table_280_orient.csv")
-    p.add_argument("--role95_csv", default="role_features_test/role_features_per_arm_95.csv",
-                   help="Per-arm role table for the 95-sequence cohort. Without it the "
-                        "lca95 task is skipped rather than silently run on base features.")
+    # _persist, not _orient: ROLE_BRIDGE_COLS gained rb_persist_both, which only
+    # the persist table carries, so the old default raised a KeyError on any run
+    # that did not pass --ba_table explicitly.
+    p.add_argument("--ba_table", default="ba_500ns_feat_table_280_persist.csv")
     p.add_argument("--label_col", default="Label_corr")
     p.add_argument("--identity_threshold", type=float, default=0.875)
     p.add_argument("--n_seeds", type=int, default=20)
@@ -61,70 +60,43 @@ def parse_args():
     return p.parse_args()
 
 
-def prepare_lca95(role95_csv: str, identity_threshold: float, rb_cols):
-    """Builds the 95-sequence LCA cohort with the role_bridge family attached.
+def prepare_lca95(identity_threshold: float, rb_cols):
+    """Builds the 95-sequence LCA cohort on bond-order-corrected features only.
 
-    load_baseline_df reproduces ML_classification.ipynb's merge exactly, giving
-    the 106-column feature set the first model was trained on. The role columns
-    are merged on top by sequence name.
+    load_baseline_df reproduces ML_classification.ipynb's merge exactly and,
+    since 2026-12-17, fills every feature value from the qfix re-run, so this
+    task reports the corrected chemistry rather than the original RDKit
+    bond-order error on the C24 carboxylic acid.
+
+    The role_bridge family is deliberately NOT attached. Its only source for
+    this cohort is role_features_per_arm_95.csv, extracted from PL-only
+    trajectories that exist solely under the pre-fix production directories
+    (98 of them, against 0 under the qfix ones). Attaching those columns would
+    put old-bond-order values beside corrected ones in the same row. These 95
+    sequences are largely superseded by the 280-arm cohort, which carries the
+    role family properly, so the family is dropped here rather than
+    regenerated.
 
     Args:
-        role95_csv: Per-arm role feature table keyed by the cohort's seq names.
         identity_threshold: Sequence identity for the CV grouping.
-        rb_cols: role_bridge columns to attach, named rb_*.
+        rb_cols: role_bridge columns the other tasks use, reported as dropped.
 
     Returns:
         tuple: (X, y, groups, feature_cols, feature_group_cols, dropped) - the
-        last element lists role columns this cohort cannot supply at all, so
-        callers can label the task with the family it actually ran on.
-
-    Raises:
-        SystemExit: If some but not all cohort rows lack a role column, since a
-            NaN there would silently drop that arm's whole feature family.
+        last element is every role column, so callers label the task with the
+        family it actually ran on.
     """
     from model_swap_eval import load_baseline_df
     df, feature_group_cols = load_baseline_df()
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
-
-    rb = pd.read_csv(role95_csv)
-    src = {c[len("rb_"):]: c for c in rb_cols}
-    miss = [k for k in src if k not in rb.columns]
-    if miss:
-        raise SystemExit(f"{role95_csv} is missing column(s): {miss}")
-    rb = rb[["key"] + list(src)].rename(columns=src)
-    df = df.merge(rb, left_on="name", right_on="key", how="left").drop(columns=["key"])
-
-    # A column that is NaN for every arm was never measurable for this cohort,
-    # which is different from an arm having been skipped. The 95-sequence
-    # trajectories were archived stripped of solvent, so the water-bridge
-    # persistence columns have no frames to score, while the distance columns
-    # do. Dropping those columns keeps the task runnable and reports what it
-    # ran on; filling them with zero would assert a bridge that never formed.
-    dropped = [c for c in rb_cols if df[c].isna().all()]
-    kept = [c for c in rb_cols if c not in dropped]
-    if dropped:
-        print(f"  {len(dropped)} role column(s) unscorable for this cohort, dropped: "
-              f"{dropped}")
-    if not kept:
-        raise SystemExit("No role_bridge column is scorable for this cohort, so the "
-                         "task would silently become a base-feature run.")
-
-    gap = int(df[kept].isna().any(axis=1).sum())
-    if gap:
-        raise SystemExit(
-            f"{gap} of {len(df)} cohort arms have no role_bridge values. A gap here means "
-            "the arm was never scored, not that the route never formed, so it must not be "
-            "filled with zero; rerun the extractor for those arms instead.")
-
-    feature_group_cols = dict(feature_group_cols)
-    feature_group_cols["role_bridge"] = list(kept)
-    feature_cols = feature_cols + list(kept)
+    print(f"  role_bridge omitted for this cohort: no qfix-derived source "
+          f"({len(rb_cols)} column(s))")
 
     X = df[feature_cols].to_numpy(dtype=float)
     y = df["Label"].to_numpy(dtype=int)
     groups = sequence_similarity_groups(df["Sequence"].astype(str).str.strip().tolist(),
                                         identity_threshold=identity_threshold)
-    return X, y, groups, feature_cols, feature_group_cols, dropped
+    return X, y, groups, feature_cols, feature_group_cols, list(rb_cols)
 
 
 def evaluate(X, y, groups, feature_cols, feature_group_cols, seed):
@@ -169,11 +141,7 @@ def main():
     cohorts, rb_dropped = {}, {}
     for task in args.tasks:
         if task == "lca95":
-            if not os.path.exists(args.role95_csv):
-                print(f"skipping lca95: {args.role95_csv} not found")
-                continue
-            X, y, groups, fc, fgc, dropped = prepare_lca95(args.role95_csv,
-                                                           args.identity_threshold,
+            X, y, groups, fc, fgc, dropped = prepare_lca95(args.identity_threshold,
                                                            ROLE_BRIDGE_COLS)
             rb_dropped[task] = dropped
         else:
@@ -185,7 +153,7 @@ def main():
         cohorts[task] = (X, y, groups, fc, fgc)
         print(f"{task:7s} arms {len(y):4d} | binders {int(y.sum()):3d} "
               f"| base rate {y.mean():.3f} | clusters {len(set(groups)):3d} "
-              f"| features {len(fc)} | role_bridge {len(fgc['role_bridge'])}")
+              f"| features {len(fc)} | role_bridge {len(fgc.get('role_bridge', []))}")
 
     rows, probs = [], []
     for task, (X, y, groups, fc, fgc) in cohorts.items():
@@ -194,7 +162,7 @@ def main():
             rows.append(dict(task=task, seed=seed, n_arms=len(y),
                              n_binders=int(y.sum()), n_clusters=len(set(groups)),
                              n_features=len(fc),
-                             n_role_bridge=len(fgc["role_bridge"]),
+                             n_role_bridge=len(fgc.get("role_bridge", [])),
                              role_bridge_dropped=";".join(rb_dropped.get(task, [])),
                              **m))
             probs.append(pd.DataFrame(dict(task=task, seed=seed,

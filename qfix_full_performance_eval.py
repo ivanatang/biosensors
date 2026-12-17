@@ -38,7 +38,7 @@ def main():
     args = p.parse_args()
 
     target_seq_ids = load_target_seq_ids(args.target_seq_list)
-    df, feature_group_cols = load_baseline_df()
+    df, feature_group_cols = load_baseline_df(qfix=False)  # this script's baseline is the pre-fix run
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
 
     missing_targets = set(target_seq_ids) - set(df["name"])

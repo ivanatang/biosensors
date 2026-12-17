@@ -178,15 +178,38 @@ class GroupAwareSelector(BaseEstimator, TransformerMixin):
         return np.asarray(X)[:, self.selected_indices_]
 
 
-def load_baseline_df():
+QFIX_TABLE = "qfix_500ns_feat_table.csv"
+
+
+def load_baseline_df(qfix: bool = True):
     """Reproduces ML_classification.ipynb cell 1's merged feature table.
 
     Reads the same repo-relative paths cell 1 does, with SEQ_SOURCE
     controlling whether the cohort is filtered to "ngs_observed" or "all".
 
+    Those paths hold the ORIGINAL trajectories, run before RDKit's bond-order
+    error on the bile acid C24 carboxylic acid was corrected. The PDB parser
+    makes every bond single and fills valence with implicit H, turning the C24
+    acid into a neutral geminal diol, so the ligand carried the wrong bond
+    orders and a net charge of 0 instead of -1. All 95 sequences were
+    reparameterized and re-run, and qfix=True (the default since 2026-12-17)
+    overwrites every feature column from that re-run. The difference is not
+    cosmetic: 188 of 362 shared feature columns differ, with contact scores
+    moving by up to 0.98.
+
+    Args:
+        qfix: Overwrite feature values with the bond-order-corrected run.
+            Pass False only to obtain the pre-fix baseline deliberately, as
+            the paired qfix-versus-standard comparisons do.
+
     Returns:
         tuple: (df, feature_group_cols) — the merged DataFrame and the
         group -> columns mapping used to build the CV pipeline.
+
+    Raises:
+        SystemExit: If qfix is requested but the corrected table does not
+            cover every arm and every feature column. Partial coverage would
+            silently mix pre- and post-fix values in one row.
     """
     # A seven-name FLIPPED_LIGAND_NAMES filter used to sit here, dropping arms whose
     # Boltz-predicted pose put the tail carboxylate at the top of the pocket. It was
@@ -266,7 +289,26 @@ def load_baseline_df():
         "water_bridge":     wb_cols,
     }
 
-    print(f"Baseline cohort: {n_base} sequences (SEQ_SOURCE={SEQ_SOURCE!r})")
+    if qfix:
+        q = pd.read_csv(QFIX_TABLE)
+        feat = [c for cols in feature_group_cols.values() for c in cols]
+        missing_cols = [c for c in feat if c not in q.columns]
+        missing_arms = sorted(set(df["name"]) - set(q["name"]))
+        if missing_cols or missing_arms:
+            raise SystemExit(
+                f"{QFIX_TABLE} cannot supply the corrected cohort: "
+                f"{len(missing_cols)} feature column(s) and "
+                f"{len(missing_arms)} arm(s) absent. Refusing to mix pre- and "
+                f"post-bond-order-fix values in one table.")
+        qi = q.set_index("name")[feat]
+        df = df.set_index("name")
+        df[feat] = qi.reindex(df.index)[feat]
+        df = df.reset_index()
+        print(f"Baseline cohort: {n_base} sequences (SEQ_SOURCE={SEQ_SOURCE!r}), "
+              f"feature values from {QFIX_TABLE} (bond-order corrected)")
+    else:
+        print(f"Baseline cohort: {n_base} sequences (SEQ_SOURCE={SEQ_SOURCE!r}), "
+              f"PRE-bond-order-fix feature values")
     return df, feature_group_cols
 
 
@@ -282,7 +324,7 @@ def main():
     args = p.parse_args()
 
     target_seq_ids = load_target_seq_ids(args.target_seq_list)
-    df, feature_group_cols = load_baseline_df()
+    df, feature_group_cols = load_baseline_df(qfix=False)
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
     col_index = {c: i for i, c in enumerate(feature_cols)}
     feature_groups = {g: [col_index[c] for c in cols] for g, cols in feature_group_cols.items()}

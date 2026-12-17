@@ -192,11 +192,17 @@ def main():
         "Before is read from the summary committed at 0156b81, the last build "
         "predating the exclusion, so it is what was actually reported rather "
         "than a reconstruction.",
-        "LCA, original 95 seqs is a different cohort containing neither "
-        "excluded design, so its bars are identical by construction and serve "
-        "as a control that nothing else changed between the two runs. LCA-3-S "
-        "loses one arm, a nonbinder, so its binder count is unchanged. The two "
-        "excluded binders were both LCA, which is where the real movement is.",
+        "LCA, original 95 seqs is the earlier model's cohort and 106-feature "
+        "schema, kept as a reference for what that design achieves beside the "
+        "current one. The exclusion cannot touch it, since it contains neither "
+        "excluded design, so its change is NOT an exclusion effect: it was "
+        "rebuilt on bond-order-corrected (qfix) feature values, and its "
+        "role_bridge family was dropped because that family's only source "
+        "predates the fix (109 features down to 106). Nor is it the historical "
+        "number, which was measured on pre-fix data; it is the old design "
+        "scored correctly. LCA-3-S loses one arm, a nonbinder, so its binder "
+        "count is unchanged. The two excluded binders were both LCA, which is "
+        "where the exclusion's real movement is.",
     ]
     fig2.text(0.012, 0.125,
               "\n".join(l for para in cap2

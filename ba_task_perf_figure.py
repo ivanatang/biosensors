@@ -373,10 +373,20 @@ def role_bridge_note(summ, tasks):
         return ""
     bits = []
     for t in short:
+        n = int(summ.loc[t, "n_role_bridge"])
         dropped = str(summ.loc[t, "role_bridge_dropped"] or "").replace(";", ", ")
-        bits.append(f"{task_label(summ, t)} runs on {int(summ.loc[t, 'n_role_bridge'])} of "
-                    f"{full} role_bridge columns (no {dropped}: those trajectories "
-                    f"were archived without solvent)")
+        if n == 0:
+            # Omitted outright, not merely short: the only role source for that
+            # cohort came from pre-bond-order-fix trajectories, and mixing those
+            # with corrected feature values in one row would be worse than
+            # running without the family.
+            bits.append(f"{task_label(summ, t)} runs WITHOUT the role_bridge family "
+                        f"(all {full} columns omitted: its only source predates the "
+                        f"ligand bond-order fix, while its other features do not)")
+        else:
+            bits.append(f"{task_label(summ, t)} runs on {n} of {full} role_bridge "
+                        f"columns (no {dropped}: those trajectories were archived "
+                        f"without solvent)")
     return "; ".join(bits)
 
 
