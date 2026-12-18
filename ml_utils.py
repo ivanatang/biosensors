@@ -73,6 +73,35 @@ ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
                         "rb_persist_gate", "rb_persist_latch",
                         "rb_persist_both", "rb_n_runs_gate",
                         "rb_n_runs_latch", "rb_n_runs_both"]
+# Families whose definition depends on the ligand being a bile acid, and which
+# therefore have no value for a target outside that series. Each needs a
+# structural feature of the ligand that PZQ and TETRAC do not have:
+#
+#   core_tail_delta  a steroid nucleus and a C24 side chain, since every column
+#                    is contact(nucleus) minus contact(tail).
+#   role_bridge      positions on the bile acid MCS scaffold in role_map.json.
+#   salt_bridge      exactly one deprotonated carboxylate to define occupancy
+#                    against. TETRAC happens to have one, PZQ has none.
+#   water_bridge     retired, and its triple bridge was defined through the
+#                    ligand's own 3-OH or sulfate. Listed so a table that still
+#                    carries it cannot slip into a transferable model.
+#   ligand           is_lca3s is a binary LCA against LCA-3-S indicator with no
+#                    value for a third ligand.
+#
+# Dropping these leaves 62 columns (63 pooled, but the pooled indicator goes too)
+# that are already computable for any ligand with no new extraction. Measured
+# against engineering transferable replacements for them, dropping beats
+# replacing on cross-ligand transfer: 0.757 mean AUC against 0.694, on a train
+# on one bile acid and predict the other test, with the bile-acid-specific set
+# at 0.770. See analysis/ML/minimal/ on the ligand-agnostic-features branch.
+#
+# The trade is within-cohort fit. On the 277-arm bile acid cohort the full set
+# scores 0.898 pooled ROC AUC against this subset's 0.888, losing 2 of 20 seeds
+# at p < 0.0001. So the full set stays the default for bile acids, and this
+# subset is for a target whose columns cannot be computed at all.
+LIGAND_DEPENDENT_FAMILIES = frozenset({
+    "core_tail_delta", "role_bridge", "salt_bridge", "water_bridge", "ligand"})
+
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 
 N_SPLITS = 7

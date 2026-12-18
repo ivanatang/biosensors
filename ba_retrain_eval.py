@@ -29,7 +29,8 @@ from sklearn.model_selection import StratifiedGroupKFold, cross_validate, cross_
 from sklearn.metrics import confusion_matrix, classification_report
 
 from ba_exclusions import read_ba_table
-from ml_utils import (make_pipeline, grouped_permutation_test, SCORING, N_SPLITS,
+from ml_utils import (LIGAND_DEPENDENT_FAMILIES, make_pipeline,
+                      grouped_permutation_test, SCORING, N_SPLITS,
                       RANDOM_STATE, ROLE_BRIDGE_COLS,
                       ROLE_BRIDGE_COLS_ALL)
 from model_swap_eval import load_baseline_df
@@ -73,7 +74,7 @@ def parse_args():
 
 def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
                  with_role_bridge: bool = True, verbose: bool = True,
-                 role_bridge_cols=None):
+                 role_bridge_cols=None, transferable_only: bool = False):
     """Builds the feature matrix, labels and feature grouping for one ligand mode.
 
     Factored out so ba_paired_seed_eval.py evaluates exactly the same matrix this
@@ -90,6 +91,11 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
             family. Defaults to True: it is part of the retrained model's feature
             set. Pass False only to reproduce the original 106-column schema.
         verbose: Whether to print cohort composition.
+        transferable_only: Drops every family in LIGAND_DEPENDENT_FAMILIES,
+            leaving the 62 columns computable for any ligand. For a target
+            outside the bile acid series, where the dropped columns have no
+            value at all rather than a poor one. Costs 0.010 pooled ROC AUC on
+            the bile acid cohort, so leave it False for bile acids.
         role_bridge_cols: Subset of ROLE_BRIDGE_COLS to use as the family, for
             ablation. None (the default) uses all of them. Ignored unless
             with_role_bridge is set. The family is neither correlation-pruned nor
@@ -130,6 +136,11 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
                              "empty feature family. Pass with_role_bridge=False "
                              "instead to get the base feature set.")
         feature_group_cols["role_bridge"] = list(cols)
+    if transferable_only:
+        feature_group_cols = {g: cols for g, cols in feature_group_cols.items()
+                              if g not in LIGAND_DEPENDENT_FAMILIES}
+        if not feature_group_cols:
+            raise SystemExit("\ntransferable_only left no families")
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
 
     # Arms the collaborators reclassified are dropped here rather than in each
@@ -143,7 +154,7 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
     ba = ba.reset_index(drop=True)
 
     feature_group_cols = {g: list(cols) for g, cols in feature_group_cols.items()}
-    if mode == "pooled":
+    if mode == "pooled" and not transferable_only:
         # One indicator so the pooled model can condition on which ligand an
         # arm carries; identical features mean different things for a -1 and
         # a -2 ligand. Its own group, so GroupAwareSelector cannot drop it in
