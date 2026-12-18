@@ -35,6 +35,9 @@ BAR_METRICS = [("accuracy", "Accuracy"),
                ("balanced_accuracy", "Balanced\naccuracy"),
                ("precision", "Precision"), ("recall", "Recall"),
                ("f1", "F1"), ("auc_oof", "ROC AUC")]
+COMPACT = {"accuracy": "Accuracy", "balanced_accuracy": "Bal. acc.",
+           "precision": "Precision", "recall": "Recall", "f1": "F1",
+           "auc_oof": "ROC AUC"}
 C_BASE = "#9E9E9E"
 SWAP = ("core_tail_delta to pharm_end_delta (36), "
         "role_bridge to pocket_frame (4), "
@@ -166,7 +169,10 @@ def fig_compare(summ: pd.DataFrame, out: str, n_seeds: int):
             ax.text(base[i], -0.125, f"{wins}/{n_seeds}\np={p:.2f}", ha="center",
                     va="top", fontsize=6, color="#555555")
         ax.set_xticks(base)
-        ax.set_xticklabels([lab for _, lab in BAR_METRICS], fontsize=8)
+        # Compact labels: three rows sit under each metric here, so a two-line
+        # tick label collides with them and the spelled-out "Balanced accuracy"
+        # overruns its neighbours.
+        ax.set_xticklabels([COMPACT[k] for k, _ in BAR_METRICS], fontsize=8)
         ax.set_ylim(0, 1.12)
         ax.grid(True, alpha=0.4, axis="y")
         ax.set_title(f"{TASK_STEM[t]}  ({int(summ.loc[t, 'n_arms'])} arms, "

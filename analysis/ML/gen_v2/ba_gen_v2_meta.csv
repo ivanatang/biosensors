@@ -1,0 +1,7 @@
+variant,task,n_arms,n_binders,n_clusters,n_features,families
+baseline,lcam,143,49,66,105,contact_type;core_tail_delta;dw_pocket;gate_latch_rmsd;hydration_pocket;rmsf;role_bridge;salt_bridge
+baseline,lca3s,134,36,57,105,contact_type;core_tail_delta;dw_pocket;gate_latch_rmsd;hydration_pocket;rmsf;role_bridge;salt_bridge
+baseline,pooled,277,85,86,106,contact_type;core_tail_delta;dw_pocket;gate_latch_rmsd;hydration_pocket;ligand;rmsf;role_bridge;salt_bridge
+generalizable,lcam,143,49,66,105,contact_type;dw_pocket;gate_latch_rmsd;hydration_pocket;pharm_end_delta;pocket_frame;polar_anchor;rmsf
+generalizable,lca3s,134,36,57,105,contact_type;dw_pocket;gate_latch_rmsd;hydration_pocket;pharm_end_delta;pocket_frame;polar_anchor;rmsf
+generalizable,pooled,277,85,86,106,contact_type;dw_pocket;gate_latch_rmsd;hydration_pocket;ligand;pharm_end_delta;pocket_frame;polar_anchor;rmsf
