@@ -34,15 +34,14 @@ OUT=${2:?output dir}
 CODE=/scratch/alpine/ivta1597/genfeat
 NCHUNK=40
 
-module purge
-module load gcc
-module load openmpi
-module load anaconda
+# No modules are loaded. CLAUDE.md's SLURM pattern loads gcc, openmpi and
+# anaconda, but "module load gcc" fails on these compute nodes ("Unable to
+# find: gcc", and module spider agrees), which under set -e killed all 40 tasks
+# of the first submission before any work started. None of the three is needed
+# here: the env's interpreter is called by absolute path, so there is no conda
+# hook to source, and LD_LIBRARY_PATH is pointed at the env's own lib directory
+# so pandas and scipy find its libstdc++ instead of the image's older one.
 export LD_LIBRARY_PATH="/projects/ivta1597/software/anaconda/envs/biosensors/lib:$LD_LIBRARY_PATH"
-# The env's interpreter is called directly rather than through `conda activate`:
-# activation needs an interactive shell's conda hook, which a batch job does not
-# have, and the absolute path is what has been verified to import rdkit,
-# MDAnalysis and networkx here.
 PY=/projects/ivta1597/software/anaconda/envs/biosensors/bin/python
 export PYTHONPATH="$CODE"
 
