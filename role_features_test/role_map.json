@@ -9,28 +9,28 @@
      "position": "P1",
      "group": "at0",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "1": {
      "role": "carbon",
      "position": "P0",
      "group": "at1",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "2": {
      "role": "carbon",
      "position": "P2",
      "group": "at2",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "3": {
      "role": "carbon",
      "position": "P3",
      "group": "at3",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "4": {
      "role": "carbon",
@@ -200,28 +200,28 @@
      "position": "P1",
      "group": "at0",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "1": {
      "role": "carbon",
      "position": "P0",
      "group": "at1",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "2": {
      "role": "carbon",
      "position": "P2",
      "group": "at2",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "3": {
      "role": "carbon",
      "position": "P3",
      "group": "at3",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "4": {
      "role": "carbon",
@@ -384,166 +384,7 @@
      "element": "C",
      "region": "nucleus"
     }
-   },
-   "bonds": [
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     1,
-     7
-    ],
-    [
-     2,
-     3
-    ],
-    [
-     3,
-     4
-    ],
-    [
-     4,
-     5
-    ],
-    [
-     4,
-     6
-    ],
-    [
-     7,
-     8
-    ],
-    [
-     7,
-     25
-    ],
-    [
-     8,
-     9
-    ],
-    [
-     9,
-     10
-    ],
-    [
-     10,
-     11
-    ],
-    [
-     10,
-     25
-    ],
-    [
-     11,
-     12
-    ],
-    [
-     11,
-     22
-    ],
-    [
-     12,
-     13
-    ],
-    [
-     13,
-     14
-    ],
-    [
-     14,
-     15
-    ],
-    [
-     14,
-     20
-    ],
-    [
-     15,
-     16
-    ],
-    [
-     16,
-     17
-    ],
-    [
-     16,
-     18
-    ],
-    [
-     18,
-     19
-    ],
-    [
-     19,
-     20
-    ],
-    [
-     20,
-     21
-    ],
-    [
-     20,
-     22
-    ],
-    [
-     22,
-     23
-    ],
-    [
-     23,
-     24
-    ],
-    [
-     24,
-     25
-    ],
-    [
-     25,
-     26
-    ]
-   ],
-   "elements": [
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C"
-   ],
-   "side_chain_positions": [
-    "P0",
-    "P1",
-    "P2",
-    "P3",
-    "P4",
-    "P5"
-   ]
+   }
   },
   "LCA3S": {
    "sdf": "binders/lca3s_001_binder/ligand_lca3s001.sdf",
@@ -553,28 +394,28 @@
      "position": "P1",
      "group": "at0",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "1": {
      "role": "carbon",
      "position": "P0",
      "group": "at1",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "2": {
      "role": "carbon",
      "position": "P2",
      "group": "at2",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "3": {
      "role": "carbon",
      "position": "P3",
      "group": "at3",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "4": {
      "role": "carbon",
@@ -772,28 +613,28 @@
      "position": "P1",
      "group": "at0",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "1": {
      "role": "carbon",
      "position": "P0",
      "group": "at1",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "2": {
      "role": "carbon",
      "position": "P2",
      "group": "at2",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "3": {
      "role": "carbon",
      "position": "P3",
      "group": "at3",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "4": {
      "role": "carbon",
@@ -984,186 +825,7 @@
      "element": "C",
      "region": "nucleus"
     }
-   },
-   "bonds": [
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     1,
-     7
-    ],
-    [
-     2,
-     3
-    ],
-    [
-     3,
-     4
-    ],
-    [
-     4,
-     5
-    ],
-    [
-     4,
-     6
-    ],
-    [
-     7,
-     8
-    ],
-    [
-     7,
-     29
-    ],
-    [
-     8,
-     9
-    ],
-    [
-     9,
-     10
-    ],
-    [
-     10,
-     11
-    ],
-    [
-     10,
-     29
-    ],
-    [
-     11,
-     12
-    ],
-    [
-     11,
-     26
-    ],
-    [
-     12,
-     13
-    ],
-    [
-     13,
-     14
-    ],
-    [
-     14,
-     15
-    ],
-    [
-     14,
-     24
-    ],
-    [
-     15,
-     16
-    ],
-    [
-     16,
-     17
-    ],
-    [
-     16,
-     22
-    ],
-    [
-     17,
-     18
-    ],
-    [
-     18,
-     19
-    ],
-    [
-     18,
-     20
-    ],
-    [
-     18,
-     21
-    ],
-    [
-     22,
-     23
-    ],
-    [
-     23,
-     24
-    ],
-    [
-     24,
-     25
-    ],
-    [
-     24,
-     26
-    ],
-    [
-     26,
-     27
-    ],
-    [
-     27,
-     28
-    ],
-    [
-     28,
-     29
-    ],
-    [
-     29,
-     30
-    ]
-   ],
-   "elements": [
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "S",
-    "O",
-    "O",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C"
-   ],
-   "side_chain_positions": [
-    "P0",
-    "P1",
-    "P2",
-    "P3",
-    "P4",
-    "P5"
-   ]
+   }
   },
   "CDCA": {
    "sdf": "binders/cdca_001_binder/ligand_cdca001.sdf",
@@ -1173,28 +835,28 @@
      "position": "P1",
      "group": "at0",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "1": {
      "role": "carbon",
      "position": "P0",
      "group": "at1",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "2": {
      "role": "carbon",
      "position": "P2",
      "group": "at2",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "3": {
      "role": "carbon",
      "position": "P3",
      "group": "at3",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "4": {
      "role": "carbon",
@@ -1364,171 +1026,7 @@
      "element": "C",
      "region": "nucleus"
     }
-   },
-   "bonds": [
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     1,
-     7
-    ],
-    [
-     2,
-     3
-    ],
-    [
-     3,
-     4
-    ],
-    [
-     4,
-     5
-    ],
-    [
-     4,
-     6
-    ],
-    [
-     7,
-     8
-    ],
-    [
-     7,
-     26
-    ],
-    [
-     8,
-     9
-    ],
-    [
-     9,
-     10
-    ],
-    [
-     10,
-     11
-    ],
-    [
-     10,
-     26
-    ],
-    [
-     11,
-     12
-    ],
-    [
-     11,
-     23
-    ],
-    [
-     12,
-     13
-    ],
-    [
-     12,
-     14
-    ],
-    [
-     14,
-     15
-    ],
-    [
-     15,
-     16
-    ],
-    [
-     15,
-     21
-    ],
-    [
-     16,
-     17
-    ],
-    [
-     17,
-     18
-    ],
-    [
-     17,
-     19
-    ],
-    [
-     19,
-     20
-    ],
-    [
-     20,
-     21
-    ],
-    [
-     21,
-     22
-    ],
-    [
-     21,
-     23
-    ],
-    [
-     23,
-     24
-    ],
-    [
-     24,
-     25
-    ],
-    [
-     25,
-     26
-    ],
-    [
-     26,
-     27
-    ]
-   ],
-   "elements": [
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C"
-   ],
-   "side_chain_positions": [
-    "P0",
-    "P1",
-    "P2",
-    "P3",
-    "P4",
-    "P5"
-   ]
+   }
   },
   "GLCA": {
    "sdf": "binders/glca_001_binder/ligand_glca001.sdf",
@@ -1538,28 +1036,28 @@
      "position": "P1",
      "group": "at0",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "1": {
      "role": "carbon",
      "position": "P0",
      "group": "at1",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "2": {
      "role": "carbon",
      "position": "P2",
      "group": "at2",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "3": {
      "role": "carbon",
      "position": "P3",
      "group": "at3",
      "element": "C",
-     "region": "nucleus"
+     "region": "tail"
     },
     "4": {
      "role": "carbon",
@@ -1750,186 +1248,7 @@
      "element": "C",
      "region": "nucleus"
     }
-   },
-   "bonds": [
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     1,
-     11
-    ],
-    [
-     2,
-     3
-    ],
-    [
-     3,
-     4
-    ],
-    [
-     4,
-     5
-    ],
-    [
-     4,
-     6
-    ],
-    [
-     6,
-     7
-    ],
-    [
-     7,
-     8
-    ],
-    [
-     8,
-     9
-    ],
-    [
-     8,
-     10
-    ],
-    [
-     11,
-     12
-    ],
-    [
-     11,
-     29
-    ],
-    [
-     12,
-     13
-    ],
-    [
-     13,
-     14
-    ],
-    [
-     14,
-     15
-    ],
-    [
-     14,
-     29
-    ],
-    [
-     15,
-     16
-    ],
-    [
-     15,
-     26
-    ],
-    [
-     16,
-     17
-    ],
-    [
-     17,
-     18
-    ],
-    [
-     18,
-     19
-    ],
-    [
-     18,
-     24
-    ],
-    [
-     19,
-     20
-    ],
-    [
-     20,
-     21
-    ],
-    [
-     20,
-     22
-    ],
-    [
-     22,
-     23
-    ],
-    [
-     23,
-     24
-    ],
-    [
-     24,
-     25
-    ],
-    [
-     24,
-     26
-    ],
-    [
-     26,
-     27
-    ],
-    [
-     27,
-     28
-    ],
-    [
-     28,
-     29
-    ],
-    [
-     29,
-     30
-    ]
-   ],
-   "elements": [
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "N",
-    "C",
-    "C",
-    "O",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "O",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C",
-    "C"
-   ],
-   "side_chain_positions": [
-    "P0",
-    "P1",
-    "P2",
-    "P3",
-    "P4",
-    "P5"
-   ]
+   }
   }
  }
 }

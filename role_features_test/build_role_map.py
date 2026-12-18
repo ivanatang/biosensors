@@ -29,11 +29,15 @@ Usage:
 import argparse
 import json
 import os
+import sys
 
 import networkx as nx
 from networkx.algorithms.isomorphism import GraphMatcher, categorical_node_match
 from rdkit import Chem
 from rdkit.Chem import rdFMCS
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from ligand_roles import side_chain_sdf_indices
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -61,14 +65,20 @@ def atom_role(a: Chem.Atom) -> str:
     Returns:
         One of "hydroxyl", "anionic", "ester", "amide_N", "carbon", "other".
     """
+    # includeNeighbors is required: GetTotalNumHs() alone counts only implicit
+    # and property hydrogens, so an SDF written with explicit H atoms reports 0
+    # and every hydroxyl would be classified "ester" (acceptor only, no donor)
+    # with nothing raising. The repo's own SDFs carry no explicit H, which is
+    # why this was latent, but a ligand prepared by another tool would hit it.
+    nh = a.GetTotalNumHs(includeNeighbors=True)
     s = a.GetSymbol()
     if s == "C":
         return "carbon"
     if s == "N":
-        return "amide_N" if a.GetTotalNumHs() else "other"
+        return "amide_N" if nh else "other"
     if s != "O":
         return "other"
-    if a.GetTotalNumHs():
+    if nh:
         return "hydroxyl"
     # An oxygen of a formally charged group: the charge may sit on either oxygen
     # of a resonance pair, so look at the whole group, not this atom alone.
@@ -97,6 +107,37 @@ def group_ids(mol: Chem.Mol) -> dict:
         else:
             g[a.GetIdx()] = f"at{a.GetIdx()}"
     return g
+
+
+def regions(mol: Chem.Mol) -> dict:
+    """Splits a ligand into nucleus and tail in this molecule's atom indexing.
+
+    role_features.py reads a "region" field for every atom and this module did
+    not write one, so regenerating the role map by its documented usage line
+    produced a file the extractor raised a KeyError on. The split itself is the
+    one ligand_roles already derives from the bond graph, reused here rather
+    than restated so the two cannot drift apart.
+
+    The heavy-atom copy is what gets split, because an explicit hydrogen is
+    acyclic and would otherwise join its parent's component and be returned as
+    a tail atom. RemoveHs keeps the surviving atoms in their relative order, so
+    atom i of the copy is heavy[i] of the original.
+
+    Args:
+        mol: Ligand molecule, with or without explicit hydrogens.
+
+    Returns:
+        Map from atom index to "nucleus" or "tail".
+
+    Raises:
+        ValueError: Propagated from side_chain_sdf_indices when the molecule has
+            no acyclic component joined to the ring system by a carbon-carbon
+            bond, so the split is undefined for it.
+    """
+    heavy = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() != "H"]
+    tail = {heavy[i] for i in side_chain_sdf_indices(Chem.RemoveHs(mol))}
+    return {a.GetIdx(): ("tail" if a.GetIdx() in tail else "nucleus")
+            for a in mol.GetAtoms()}
 
 
 def graph_from_sdf(mol: Chem.Mol) -> nx.Graph:
@@ -166,6 +207,7 @@ def main():
         match = mol.GetSubstructMatch(core)                 # core atom i of the MCS -> ligand atom index
         pos_of = {at: i for i, at in enumerate(match)}      # ligand atom -> shared scaffold position
         grp = group_ids(mol)
+        reg = regions(mol)
         rec = {}
         for at in mol.GetAtoms():
             i = at.GetIdx()
@@ -191,7 +233,8 @@ def main():
                         front = nxt
                         continue
                     break
-            rec[i] = dict(role=atom_role(at), position=pos, group=grp[i], element=at.GetSymbol())
+            rec[i] = dict(role=atom_role(at), position=pos, group=grp[i],
+                          element=at.GetSymbol(), region=reg[i])
         entry = {"sdf": sdf, "by_sdf_index": rec}
         if itp:
             gi, gs = graph_from_itp(os.path.join(ROOT, itp)), graph_from_sdf(mol)
