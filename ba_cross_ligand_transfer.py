@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """Measures what a feature family costs when the model is asked for a new ligand.
 
-CDCA has no labels, so the only available rehearsal is to train on one bile acid
-and predict the other. Sequence clusters are held out at the same time as the
-ligand, because 63 designs in this cohort carry both ligand arms and a model that
-saw a design's LCA arm would otherwise be scored on its LCA-3-S arm.
+No third ligand has labels, so the only available rehearsal is to train on one
+bile acid and predict the other. Sequence clusters are held out at the same time
+as the ligand, because 63 designs in this cohort carry both ligand arms and a
+model that saw a design's LCA arm would otherwise be scored on its LCA-3-S arm.
 
-Each variant drops families by how much ligand chemistry they need, so the result
-says whether trimming to the ligand-agnostic families helps transfer or costs it.
-A same-ligand arm of the same split isolates the price of the ligand switch from
-the price of the sequence switch.
+Each variant keeps only the families that a given target ligand can actually
+supply, so the result is an upper bound on what that target could score. The
+variants are cut by what PZQ and TETRAC break, not by what CDCA breaks: CDCA is
+a bile acid and supplies every family, while PZQ (neutral, two separate ring
+systems, no side chain) and TETRAC (aromatic, iodinated) do not. A same-ligand
+arm of the same split isolates the price of the ligand switch from the price of
+the sequence switch.
+
+This is a rehearsal with a known weakness: LCA and LCA-3-S differ by one
+sulfate on an identical scaffold, so a number here bounds what a ligand at
+Tanimoto 0.08 to 0.12 from the training pair could do, and does not predict it.
 """
 
 import sys
@@ -25,25 +32,42 @@ from ba_retrain_eval import prepare_mode
 from ml_utils import N_SPLITS, RANDOM_STATE, make_pipeline
 from seq_utils import sequence_similarity_groups
 
-TABLE = "ba_500ns_feat_table_280_orient.csv"
-SEEDS = [0, 1, 2, 3, 4]
+TABLE = "ba_500ns_feat_table_280_persist.csv"
+SEEDS = list(range(10))
 
-# Families grouped by what they need to know about the ligand. "protein" families
-# never touch a ligand atom; "whole" families use every heavy atom without caring
-# which is which; "chemistry" families derive their atom roles from the bond graph,
-# so they already cover CDCA; "named" families resolve atoms by identity and need
-# a hand-written pattern per ligand.
+# Families grouped by what a new ligand has to supply for them to be computable.
+#   PROTEIN  never touches a ligand atom, so any ligand supplies it.
+#   WHOLE    uses every ligand heavy atom without caring which is which, so any
+#            ligand supplies it (the 4 A heavy-atom cutoff is the only caveat:
+#            it was calibrated on C, N and O).
+#   SCAFFOLD needs the nucleus/tail split, which ligand_roles derives as the
+#            largest acyclic component joined to a single fused ring system by a
+#            carbon-carbon bond. PZQ has two separate ring systems and returns a
+#            2-atom amide linker as its "tail", which is not a terminus at all.
+#   CHARGE   needs exactly one deprotonated carboxylate. PZQ has none and
+#            salt_bridge_analysis.find_carboxylate raises on it.
+#   ROLE     needs the role map, whose "position" coordinate is an index into
+#            the MCS of the ligands supplied. Adding PZQ drops that MCS from 26
+#            atoms to 7, so the coordinate does not survive the scaffold change.
 PROTEIN = ["hydration_pocket", "gate_latch_rmsd", "rmsf"]
 WHOLE = ["dw_pocket", "contact_type"]
-CHEMISTRY = ["core_tail_delta", "salt_bridge", "role_bridge"]
-NAMED = ["water_bridge"]
+SCAFFOLD = ["core_tail_delta"]
+CHARGE = ["salt_bridge"]
+ROLE = ["role_bridge"]
 
 VARIANTS = {
-    "all": PROTEIN + WHOLE + CHEMISTRY + NAMED,
-    "drop_named": PROTEIN + WHOLE + CHEMISTRY,
-    "drop_named_delta": PROTEIN + WHOLE + ["salt_bridge", "role_bridge"],
+    # The current model, as a ceiling. Only a bile acid can supply it.
+    "all": PROTEIN + WHOLE + SCAFFOLD + CHARGE + ROLE,
+    # What TETRAC could supply today: it is anionic, so salt_bridge works, but
+    # its two aryl rings have no bile-acid side chain and no shared scaffold.
+    "tetrac_computable": PROTEIN + WHOLE + CHARGE,
+    # What PZQ could supply today: neutral, so even salt_bridge is gone.
+    "pzq_computable": PROTEIN + WHOLE,
+    # The floor that holds for any ligand whatever, including one that cannot be
+    # parameterized the same way.
     "protein_only": PROTEIN,
-    "role_bridge_only": ["role_bridge"],
+    # Isolates what the ligand-contact families add on top of the protein ones.
+    "whole_only": WHOLE,
 }
 
 
