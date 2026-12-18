@@ -69,9 +69,11 @@ def prepare_lca95(identity_threshold: float, rb_cols):
     bond-order error on the C24 carboxylic acid.
 
     The role_bridge family is deliberately NOT attached. Its only source for
-    this cohort is role_features_per_arm_95.csv, extracted from PL-only
-    trajectories that exist solely under the pre-fix production directories
-    (98 of them, against 0 under the qfix ones). Attaching those columns would
+    this cohort was role_features_per_arm_95.csv (deleted 2026-12-17),
+    extracted from PL-only trajectories that exist solely under the pre-fix
+    production directories (98 of them, against 0 under the qfix ones).
+    Regenerating it would need qfix PL-only trajectories, which do not exist.
+    Attaching those columns would
     put old-bond-order values beside corrected ones in the same row. These 95
     sequences are largely superseded by the 280-arm cohort, which carries the
     role family properly, so the family is dropped here rather than
