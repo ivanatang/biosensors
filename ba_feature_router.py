@@ -162,6 +162,57 @@ def route(mol, trained_fp, gen, scaffold, floor: float = SIMILARITY_FLOOR) -> di
             "reason": reason}
 
 
+def route_per_family(mol, trained_fp, gen, scaffold,
+                     floor: float = SIMILARITY_FLOOR) -> dict:
+    """Chooses a feature set one family at a time instead of all or nothing.
+
+    Whole-set routing throws away a computable specialist family because a
+    sibling failed. TETRAC is the case in point: its single deprotonated
+    carboxylate makes salt_bridge perfectly well defined, yet whole-set routing
+    discards it because the nucleus/tail split is not. Per-family routing keeps
+    each specialist family the target can support and substitutes the
+    replacement for the rest, at the same 105 columns either way.
+
+    This is where the similarity gate earns its place. Whole-set routing never
+    reaches the gate, because matching the 26-atom steroid scaffold already
+    implies a high Tanimoto, so computability decides everything. Per-family
+    routing does reach it: abscisic acid can compute core_tail_delta and
+    salt_bridge while matching nothing about a bile acid, and only the floor
+    stops a nucleus/tail split whose trained meaning does not carry over.
+
+    Untested on a mixed target. No ligand in hand needs a mixed set, so this
+    reduces to route() for every bile acid and has no evaluation behind it for
+    anything else. It is here as the defined behaviour for a target that lands
+    between the two sets, not as a validated recommendation.
+
+    Args:
+        mol: Candidate molecule.
+        trained_fp: Map from trained ligand key to fingerprint.
+        gen: Shared fingerprint generator.
+        scaffold: MCS query molecule from the role map.
+        floor: Minimum Morgan Tanimoto for any specialist family. Defaults to
+            SIMILARITY_FLOOR.
+
+    Returns:
+        Map from specialist family name to the set providing it, plus
+        'similarity' and 'n_specialist'.
+    """
+    sim, _ = max_similarity(mol, trained_fp, gen)
+    pre = check_prerequisites(mol, scaffold)
+    out = {}
+    for fam, miss in pre.items():
+        if sim < floor:
+            out[fam] = "replacement (below similarity floor)"
+        elif miss is None:
+            out[fam] = "specialist"
+        else:
+            out[fam] = f"replacement ({miss})"
+    out["similarity"] = sim
+    out["n_specialist"] = sum(1 for k, v in out.items()
+                              if k in pre and v == "specialist")
+    return out
+
+
 def bile_acid_scaffold():
     """Loads the scaffold that role_bridge's position indices are defined on.
 
@@ -234,12 +285,28 @@ def main():
         print(f"  {name:14} {rd.CalcMolFormula(m):14} {r['similarity']:6.3f} "
               f"{r['nearest']:>6}  {tag:20} {r['reason']}")
 
+    base = DataStructs.TanimotoSimilarity(trained_fp["LCAM"], trained_fp["LCA3S"])
+    print(f"\n  the trained pair's own separation is Tanimoto {base:.3f}, and that")
+    print(f"  pair's measured cross-ligand AUC is 0.770 (specialist) / 0.694")
+    print(f"  (protein-anchored). A target closer than {base:.3f} to a trained")
+    print("  ligand sits inside the regime those numbers were measured in.")
+    for name, m in mols.items():
+        if name in TRAINED_KEYS:
+            continue
+        sim, near = max_similarity(m, trained_fp, gen)
+        tier = ("inside the rehearsed regime" if sim >= base else
+                "computable, but further out than anything rehearsed"
+                if sim >= a.floor else "outside: no measured number transfers")
+        print(f"    {name:14} {sim:6.3f} to {near:<6} {tier}")
+
     print("\n  per-family prerequisites (blank = satisfied)")
     for name, m in mols.items():
         pre = check_prerequisites(m, scaffold)
         cells = " ".join(f"{k.split('_')[0]}:{'ok' if v is None else 'NO'}"
                          for k, v in pre.items())
-        print(f"    {name:14} {cells}")
+        pf = route_per_family(m, trained_fp, gen, scaffold, a.floor)
+        print(f"    {name:14} {cells}   per-family keeps "
+              f"{pf['n_specialist']}/3 specialist")
 
 
 if __name__ == "__main__":
