@@ -198,7 +198,13 @@ def arm(job: dict) -> dict:
     res_polar = {r: u.select_atoms(
         f"protein and resid {r} and (name N* or name O*)").indices
         for r in POCKET_RESIDUES}
-    wat = u.select_atoms("resname SOL and name OW")
+    # Water oxygen naming differs between the two inputs this script accepts:
+    # the production .gro names it "O" (hydrogens "H"), while an explorer cache
+    # renames atoms and uses "OW". Selecting only OW silently matched nothing on
+    # a production trajectory and wrote all 18 ped_W columns as NaN, which would
+    # not have surfaced until the model was fit. Both names are accepted, and
+    # the count is checked below rather than trusted.
+    wat = u.select_atoms("resname SOL and (name OW or name O)")
 
     nres = len(POCKET_RESIDUES)
     accD = {tag: np.zeros(nres) for tag in ("A", "B")}
@@ -272,6 +278,13 @@ def arm(job: dict) -> dict:
                     if dRP[:, orbs].min() < HBOND_CUT:
                         anchor[(g, r)] += 1
 
+    if not job.get("allow_no_solvent", False) and len(wat) == 0:
+        import collections
+        raise ValueError(
+            f"{key}: no water oxygens found, so every ped_W column would be "
+            f"NaN. Topology resnames: "
+            f"{collections.Counter(u.atoms.resnames).most_common(4)}. Pass "
+            f"--allow-no-solvent only for a solvent-stripped trajectory.")
     if nframes == 0:
         raise ValueError(
             f"{key}: no frame fell in {lo / 1000:.0f}-{hi / 1000:.0f} ns; the "
@@ -311,6 +324,9 @@ def main():
                    help="TSV of key, topology, trajectory, sdf (no header).")
     p.add_argument("--out", required=True, help="Output CSV.")
     p.add_argument("--stride", type=int, default=1)
+    p.add_argument("--allow-no-solvent", action="store_true",
+                   help="Permit a solvent-stripped trajectory, writing the "
+                        "water-mediated columns as NaN.")
     p.add_argument("--start-ns", type=float, default=40.0)
     p.add_argument("--end-ns", type=float, default=500.0)
     a = p.parse_args()
@@ -322,7 +338,8 @@ def main():
             continue
         key, top, traj, sdf = line.split("\t")
         jobs.append(dict(key=key, top=top, traj=traj, sdf=sdf, stride=a.stride,
-                         start_ns=a.start_ns, end_ns=a.end_ns))
+                         start_ns=a.start_ns, end_ns=a.end_ns,
+                         allow_no_solvent=a.allow_no_solvent))
 
     rows, failed = [], []
     for j in jobs:
