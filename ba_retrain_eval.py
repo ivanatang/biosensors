@@ -31,7 +31,8 @@ from sklearn.metrics import confusion_matrix, classification_report
 from ba_exclusions import read_ba_table
 from ml_utils import (make_pipeline, grouped_permutation_test, SCORING, N_SPLITS,
                       RANDOM_STATE, ROLE_BRIDGE_COLS,
-                      ROLE_BRIDGE_COLS_ALL)
+                      ROLE_BRIDGE_COLS_ALL, GENERALIZABLE_SWAP,
+                      POCKET_FRAME_COLS, POLAR_ANCHOR_COLS, POCKET_RESIDUES)
 from model_swap_eval import load_baseline_df
 from seq_utils import sequence_similarity_groups
 
@@ -73,7 +74,7 @@ def parse_args():
 
 def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
                  with_role_bridge: bool = True, verbose: bool = True,
-                 role_bridge_cols=None):
+                 role_bridge_cols=None, generalizable: bool = False):
     """Builds the feature matrix, labels and feature grouping for one ligand mode.
 
     Factored out so ba_paired_seed_eval.py evaluates exactly the same matrix this
@@ -90,6 +91,13 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
             family. Defaults to True: it is part of the retrained model's feature
             set. Pass False only to reproduce the original 106-column schema.
         verbose: Whether to print cohort composition.
+        generalizable: Swaps the three bile-acid-specific families for their
+            ligand-agnostic replacements as a set: core_tail_delta for
+            pharm_end_delta, role_bridge for pocket_frame, salt_bridge for
+            polar_anchor. The column count is unchanged, so a model built this
+            way is the same size as the one it is compared against. Requires a
+            table carrying ba_generalizable_contacts.py's output, and overrides
+            with_role_bridge, since role_bridge is one of the families replaced.
         role_bridge_cols: Subset of ROLE_BRIDGE_COLS to use as the family, for
             ablation. None (the default) uses all of them. Ignored unless
             with_role_bridge is set. The family is neither correlation-pruned nor
@@ -130,6 +138,16 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
                              "empty feature family. Pass with_role_bridge=False "
                              "instead to get the base feature set.")
         feature_group_cols["role_bridge"] = list(cols)
+    if generalizable:
+        # Swapped as a set, after role_bridge has been attached, so the
+        # replacement removes it rather than leaving both. Keeping one of a pair
+        # would give a model that is neither the old one nor the new one.
+        for old_name in GENERALIZABLE_SWAP:
+            feature_group_cols.pop(old_name, None)
+        feature_group_cols["pharm_end_delta"] = [
+            f"ped_{letter}_{r}" for r in POCKET_RESIDUES for letter in ("D", "W")]
+        feature_group_cols["pocket_frame"] = list(POCKET_FRAME_COLS)
+        feature_group_cols["polar_anchor"] = list(POLAR_ANCHOR_COLS)
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
 
     # Arms the collaborators reclassified are dropped here rather than in each

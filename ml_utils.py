@@ -73,7 +73,39 @@ ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
                         "rb_persist_gate", "rb_persist_latch",
                         "rb_persist_both", "rb_n_runs_gate",
                         "rb_n_runs_latch", "rb_n_runs_both"]
-K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
+K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16,
+               # pharm_end_delta replaces core_tail_delta one for one, 36
+               # columns from the same 18 residues and the same two channels,
+               # so it inherits the same budget. Giving it a different cap
+               # would confound the feature change with a capacity change.
+               "pharm_end_delta": 16}
+
+# The three ligand-agnostic replacements, produced by
+# ba_generalizable_contacts.py. Each keeps the question its predecessor asked
+# and drops the bile-acid assumption that made it uncomputable for a ligand
+# outside the series. Column counts are deliberately identical so a comparison
+# between the two models is a comparison of features, not of model size.
+#
+#   core_tail_delta -> pharm_end_delta  the two ends come from the graph
+#       diameter rather than from one fused ring system plus one acyclic side
+#       chain, so a ligand with two ring systems and no side chain still splits.
+#   role_bridge     -> pocket_frame     the ligand is placed in the protein's
+#       frame, along an axis from the site centre into the pocket, rather than
+#       indexed into a cross-ligand MCS that collapses from 26 atoms to 7 when a
+#       non-steroid joins.
+#   salt_bridge     -> polar_anchor     every ligand-polar to pocket-polar pair
+#       is scored rather than requiring exactly one deprotonated carboxylate,
+#       which makes find_carboxylate raise on any neutral ligand.
+POCKET_FRAME_COLS = ["pf_depth_A", "pf_depth_B", "pf_depth_centroid",
+                     "pf_span_axis"]
+POLAR_ANCHOR_COLS = ["pa_max_occupancy_pct", "pa_n_anchors_gt50pct",
+                     "pa_mean_top3_occupancy_pct"]
+
+# Which family each replacement stands in for, so a caller can swap them as a
+# set and nothing silently keeps one of each pair.
+GENERALIZABLE_SWAP = {"core_tail_delta": "pharm_end_delta",
+                      "role_bridge": "pocket_frame",
+                      "salt_bridge": "polar_anchor"}
 
 N_SPLITS = 7
 RANDOM_STATE = 42
@@ -89,7 +121,8 @@ SCORING = {
 
 
 def build_feature_group_cols(include_role_bridge: bool = False,
-                            include_water_bridge: bool = False):
+                            include_water_bridge: bool = False,
+                            generalizable: bool = False):
     """Builds the feature-group column layout.
 
     Mirrors ML_classification.ipynb's FEATURE_GROUP_COLS. Valid for any
@@ -103,6 +136,12 @@ def build_feature_group_cols(include_role_bridge: bool = False,
             raises a KeyError. Its own group, rather than folded into
             water_bridge, so GroupAwareSelector cannot drop it in favour of the
             correlated legacy triple-bridge columns.
+        generalizable: Swaps the three bile-acid-specific families for their
+            ligand-agnostic replacements, as a set: core_tail_delta for
+            pharm_end_delta, role_bridge for pocket_frame, salt_bridge for
+            polar_anchor. The column count is unchanged, 36, 4 and 3, so a model
+            built this way is the same size as the one it is compared against.
+            Requires a table built by ba_generalizable_contacts.py.
         include_water_bridge: Restores the retired legacy water_bridge family.
             Off by default: four of its five columns are reconstructible from
             the other families at R-squared 0.92 or better on held-out sequence
@@ -152,6 +191,16 @@ def build_feature_group_cols(include_role_bridge: bool = False,
                                   "co_occurrence_occupancy", "mean_run_duration_ns"]
     if include_role_bridge:
         groups["role_bridge"] = list(ROLE_BRIDGE_COLS)
+    if generalizable:
+        # Swapped as a set. Keeping one of a pair would leave the model with
+        # both a bile-acid-specific family and its replacement, which is neither
+        # the old model nor the new one.
+        ped = [f"ped_{letter}_{r}" for r in POCKET_RESIDUES for letter in ("D", "W")]
+        for old_name in GENERALIZABLE_SWAP:
+            groups.pop(old_name, None)
+        groups["pharm_end_delta"] = ped
+        groups["pocket_frame"] = list(POCKET_FRAME_COLS)
+        groups["polar_anchor"] = list(POLAR_ANCHOR_COLS)
     return groups
 
 
