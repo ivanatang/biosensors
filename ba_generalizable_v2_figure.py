@@ -42,6 +42,20 @@ C_BASE = "#9E9E9E"
 SWAP = ("core_tail_delta to pharm_end_delta (36), "
         "role_bridge to pocket_frame (4), "
         "salt_bridge to polar_anchor (3)")
+ANCHOR_NOTE = {
+    "protein": ("The ligand's two ends are ordered by depth in the pocket, not "
+                "by anionic content. The pocket is the same for every ligand, "
+                "so that ordering carries over to CDCA, PZQ and TETRAC; "
+                "ordering by chemistry does not, because end A is the C24 "
+                "carboxylate for LCA and the 3-sulfate for LCA-3-S, and for PZQ "
+                "the two ends are chemically indistinguishable. Caveat: on a "
+                "direct cross-ligand test (train one bile acid, predict the "
+                "other) the bile-acid-specific set still transfers better, 0.770 "
+                "against 0.694 mean AUC, so these within-cohort gains are not "
+                "evidence of better transfer."),
+    "chemistry": ("The ligand's two ends are ordered by anionic content, which "
+                  "means opposite things for the two ligands pooled together."),
+}
 
 
 def parse_args():
@@ -51,8 +65,12 @@ def parse_args():
         argparse.Namespace: Parsed arguments.
     """
     p = argparse.ArgumentParser()
-    p.add_argument("--summary", default="analysis/ML/gen_v2/ba_gen_v2_summary.csv")
+    p.add_argument("--summary",
+                   default="analysis/ML/gen_v2/ba_gen_v2_protein_summary.csv")
     p.add_argument("--outdir", default="analysis/ML")
+    p.add_argument("--anchor_note", default="protein",
+                   choices=["protein", "chemistry"],
+                   help="Which end ordering the summary describes, for the caption.")
     p.add_argument("--n_seeds", type=int, default=20)
     return p.parse_args()
 
@@ -89,13 +107,14 @@ def wrap(text: str, width: int) -> str:
     return "\n".join(textwrap.wrap(text, width)) if text else ""
 
 
-def fig_single(summ: pd.DataFrame, out: str, n_seeds: int):
+def fig_single(summ: pd.DataFrame, out: str, n_seeds: int, a):
     """Draws the new feature set's performance on its own.
 
     Args:
         summ: Paired summary table indexed by task.
         out: Output PNG path.
         n_seeds: Seeds averaged, for the axis label.
+        a: Parsed arguments, for the end-ordering note.
     """
     fig, ax = plt.subplots(figsize=(13, 6.8), constrained_layout=True)
     n = len(TASK_ORDER)
@@ -129,20 +148,21 @@ def fig_single(summ: pd.DataFrame, out: str, n_seeds: int):
         "seeds and error bars 1 SD across them, which is how much a number moves "
         "when the folds are redrawn, not a confidence interval. The 95-sequence "
         "cohort is absent: it has no extraction for these families, so it could "
-        "only be run with the old ones.", 170)
+        "only be run with the old ones. " + ANCHOR_NOTE[a.anchor_note], 170)
     fig.text(0.012, -0.01, cap, va="top", ha="left", fontsize=8.5)
     fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print(f"wrote {out}")
 
 
-def fig_compare(summ: pd.DataFrame, out: str, n_seeds: int):
+def fig_compare(summ: pd.DataFrame, out: str, n_seeds: int, a):
     """Draws old against new, one panel per task.
 
     Args:
         summ: Paired summary table indexed by task.
         out: Output PNG path.
         n_seeds: Seeds averaged.
+        a: Parsed arguments, for the end-ordering note.
     """
     fig, axes = plt.subplots(1, 3, figsize=(18, 7.2))
     base = np.arange(len(BAR_METRICS))
@@ -193,7 +213,8 @@ def fig_compare(summ: pd.DataFrame, out: str, n_seeds: int):
         "sets see the same arms, clusters and fold layout at every seed and "
         "differ only in the three families. Seven metrics across three tasks are "
         "shown and the p-values are not corrected for that, so read the overall "
-        "pattern rather than the single most striking cell.", 225)
+        "pattern rather than the single most striking cell. "
+        + ANCHOR_NOTE[a.anchor_note], 225)
     fig.subplots_adjust(bottom=0.30, top=0.88)
     fig.text(0.012, 0.145, cap, va="top", ha="left", fontsize=8.5)
     fig.savefig(out, dpi=300)
@@ -207,9 +228,9 @@ def main():
     summ = pd.read_csv(a.summary).set_index("task")
     os.makedirs(a.outdir, exist_ok=True)
     fig_single(summ, os.path.join(a.outdir, "ba_task_perf_generalizable_bars.png"),
-               a.n_seeds)
+               a.n_seeds, a)
     fig_compare(summ, os.path.join(a.outdir, "ba_generalizable_v2_compare.png"),
-                a.n_seeds)
+                a.n_seeds, a)
 
 
 if __name__ == "__main__":

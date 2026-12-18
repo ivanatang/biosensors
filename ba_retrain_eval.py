@@ -32,7 +32,8 @@ from ba_exclusions import read_ba_table
 from ml_utils import (make_pipeline, grouped_permutation_test, SCORING, N_SPLITS,
                       RANDOM_STATE, ROLE_BRIDGE_COLS,
                       ROLE_BRIDGE_COLS_ALL, GENERALIZABLE_SWAP,
-                      POCKET_FRAME_COLS, POLAR_ANCHOR_COLS, POCKET_RESIDUES)
+                      POCKET_FRAME_COLS, POCKET_FRAME_COLS_ANCHORED,
+                      POLAR_ANCHOR_COLS, POCKET_RESIDUES)
 from model_swap_eval import load_baseline_df
 from seq_utils import sequence_similarity_groups
 
@@ -74,7 +75,8 @@ def parse_args():
 
 def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
                  with_role_bridge: bool = True, verbose: bool = True,
-                 role_bridge_cols=None, generalizable: bool = False):
+                 role_bridge_cols=None, generalizable: bool = False,
+                 end_anchor: str = "chemistry"):
     """Builds the feature matrix, labels and feature grouping for one ligand mode.
 
     Factored out so ba_paired_seed_eval.py evaluates exactly the same matrix this
@@ -98,6 +100,9 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
             way is the same size as the one it is compared against. Requires a
             table carrying ba_generalizable_contacts.py's output, and overrides
             with_role_bridge, since role_bridge is one of the families replaced.
+        end_anchor: How the ligand's two ends are ordered, with generalizable.
+            "chemistry" by anionic content, "protein" by pocket depth. Only the
+            latter means the same thing across ligands; see ml_utils.
         role_bridge_cols: Subset of ROLE_BRIDGE_COLS to use as the family, for
             ablation. None (the default) uses all of them. Ignored unless
             with_role_bridge is set. The family is neither correlation-pruned nor
@@ -144,10 +149,16 @@ def prepare_mode(ba_table: str, mode: str, label_col: str = "Label_corr",
         # would give a model that is neither the old one nor the new one.
         for old_name in GENERALIZABLE_SWAP:
             feature_group_cols.pop(old_name, None)
+        pre = "o" if end_anchor == "protein" else ""
         feature_group_cols["pharm_end_delta"] = [
-            f"ped_{letter}_{r}" for r in POCKET_RESIDUES for letter in ("D", "W")]
-        feature_group_cols["pocket_frame"] = list(POCKET_FRAME_COLS)
+            f"{pre}ped_{letter}_{r}" for r in POCKET_RESIDUES
+            for letter in ("D", "W")]
+        feature_group_cols["pocket_frame"] = list(
+            POCKET_FRAME_COLS_ANCHORED if end_anchor == "protein"
+            else POCKET_FRAME_COLS)
         feature_group_cols["polar_anchor"] = list(POLAR_ANCHOR_COLS)
+    elif end_anchor != "chemistry":
+        raise SystemExit("\nend_anchor only applies with generalizable=True")
     feature_cols = [c for cols in feature_group_cols.values() for c in cols]
 
     # Arms the collaborators reclassified are dropped here rather than in each

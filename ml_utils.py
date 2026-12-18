@@ -98,6 +98,17 @@ K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16,
 #       which makes find_carboxylate raise on any neutral ligand.
 POCKET_FRAME_COLS = ["pf_depth_A", "pf_depth_B", "pf_depth_centroid",
                      "pf_span_axis"]
+
+# Same two families with the ligand's ends ordered by pocket depth instead of
+# by anionic content. Ordering by chemistry is ligand-agnostic but not
+# ligand-consistent: end A is the C24 carboxylate for LCA and the 3-sulfate for
+# LCA-3-S, so one column means opposite things for the two ligands, and for PZQ,
+# whose ends are identical on every chemical criterion (anion 0 against 0, hba 1
+# against 1, hbd 0 against 0), the ordering is a canonical-rank tie-break
+# corresponding to nothing physical. The pocket is the same for every ligand, so
+# ordering by depth means the same thing for CDCA, PZQ and TETRAC as here.
+POCKET_FRAME_COLS_ANCHORED = ["opf_depth_shallow", "opf_depth_deep",
+                              "pf_depth_centroid", "pf_span_axis"]
 POLAR_ANCHOR_COLS = ["pa_max_occupancy_pct", "pa_n_anchors_gt50pct",
                      "pa_mean_top3_occupancy_pct"]
 
@@ -122,7 +133,9 @@ SCORING = {
 
 def build_feature_group_cols(include_role_bridge: bool = False,
                             include_water_bridge: bool = False,
-                            generalizable: bool = False):
+                            generalizable: bool = False,
+
+                            end_anchor: str = "chemistry"):
     """Builds the feature-group column layout.
 
     Mirrors ML_classification.ipynb's FEATURE_GROUP_COLS. Valid for any
@@ -142,6 +155,13 @@ def build_feature_group_cols(include_role_bridge: bool = False,
             polar_anchor. The column count is unchanged, 36, 4 and 3, so a model
             built this way is the same size as the one it is compared against.
             Requires a table built by ba_generalizable_contacts.py.
+        end_anchor: How a ligand's two ends are ordered, with generalizable.
+            "chemistry" orders them by anionic content, "protein" by depth in
+            the pocket. Only "protein" means the same thing across ligands, and
+            it is what the paired comparison supports: it lifts pooled ROC AUC
+            from 0.899 to 0.912 and recovers the precision that chemistry
+            ordering loses (0.747 to 0.825), both on 19 or 20 of 20 seeds.
+            Requires a table from ba_end_anchor_test.py's build_oriented.
         include_water_bridge: Restores the retired legacy water_bridge family.
             Off by default: four of its five columns are reconstructible from
             the other families at R-squared 0.92 or better on held-out sequence
@@ -195,12 +215,18 @@ def build_feature_group_cols(include_role_bridge: bool = False,
         # Swapped as a set. Keeping one of a pair would leave the model with
         # both a bile-acid-specific family and its replacement, which is neither
         # the old model nor the new one.
-        ped = [f"ped_{letter}_{r}" for r in POCKET_RESIDUES for letter in ("D", "W")]
+        pre = "o" if end_anchor == "protein" else ""
+        ped = [f"{pre}ped_{letter}_{r}" for r in POCKET_RESIDUES
+               for letter in ("D", "W")]
         for old_name in GENERALIZABLE_SWAP:
             groups.pop(old_name, None)
         groups["pharm_end_delta"] = ped
-        groups["pocket_frame"] = list(POCKET_FRAME_COLS)
+        groups["pocket_frame"] = list(POCKET_FRAME_COLS_ANCHORED
+                                      if end_anchor == "protein"
+                                      else POCKET_FRAME_COLS)
         groups["polar_anchor"] = list(POLAR_ANCHOR_COLS)
+    elif end_anchor != "chemistry":
+        raise ValueError("end_anchor only applies with generalizable=True")
     return groups
 
 
