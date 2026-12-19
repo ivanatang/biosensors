@@ -50,3 +50,8 @@ CLAUDE.md
 # Strided protein+LIG+pocket-water trajectories cached by interactive/md_explorer.ipynb
 interactive/cache/
 role_features_test/out_local/
+
+# Per-seed out-of-fold probability dumps from the hyperparameter sweep. They are
+# intermediates the sweep writes so a configuration can be re-scored without
+# refitting; the per-seed and comparison CSVs beside them are the results.
+analysis/ML/hyperparam/*.npy

@@ -57,9 +57,16 @@ TASK_SHORT = {"lca95": "LCA\n95 seqs", "lcam": "LCA\nonly",
               "lca3s": "LCA-3-S\nonly", "pooled": "Pooled"}
 TASK_ORDER = ["lca95", "lcam", "lca3s", "pooled"]
 
-BAR_METRICS = [("accuracy", "Accuracy"), ("balanced_accuracy", "Balanced\naccuracy"),
-               ("precision", "Precision"), ("recall", "Recall"), ("f1", "F1"),
-               ("auc_oof", "ROC AUC")]
+# The threshold metrics are the "_oof" variants, scored once on the concatenated
+# out-of-fold predictions, not each fold's score averaged over folds. The fold
+# averages are still in the summary CSV under their plain names, but this
+# cohort's folds are too binder-poor to average: 19 percent hold fewer than 5
+# binders, which drags fold-averaged pooled F1 to 0.597 against 0.726 on the
+# very same predictions. ROC AUC was already a global out-of-fold score.
+BAR_METRICS = [("accuracy_oof", "Accuracy"),
+               ("balanced_accuracy_oof", "Balanced\naccuracy"),
+               ("precision_oof", "Precision"), ("recall_oof", "Recall"),
+               ("f1_oof", "F1"), ("auc_oof", "ROC AUC")]
 
 GRID = np.linspace(0.0, 1.0, 201)
 THRESHOLDS = np.linspace(0.05, 0.95, 91)
@@ -123,17 +130,19 @@ def mean_pr(oof, task):
     return c.mean(axis=0), c.std(axis=0)
 
 
-def mean_confusion(oof, task):
-    """Averages the 2x2 confusion matrix at p = 0.5 over seeds, in arm counts.
+def mean_confusion(oof, task, threshold: float = 0.50):
+    """Averages the 2x2 confusion matrix over seeds, in arm counts.
 
     Args:
         oof: Long-format out-of-fold table with task, seed, y and prob.
         task: Task key to select.
+        threshold: Decision threshold. Defaults to 0.50 only so an old call
+            keeps its meaning; callers pass the task's frozen threshold.
 
     Returns:
         tuple: (mean counts 2x2, SD 2x2).
     """
-    mats = [confusion_matrix(g.y, (g.prob >= 0.5).astype(int), labels=[0, 1])
+    mats = [confusion_matrix(g.y, (g.prob >= threshold).astype(int), labels=[0, 1])
             for _, g in oof[oof.task == task].groupby("seed")]
     m = np.stack(mats).astype(float)
     return m.mean(axis=0), m.std(axis=0)
@@ -238,13 +247,14 @@ def panel_bars(ax, summ, tasks, value_rotation: int = 90, value_fontsize: float 
     ax.set_ylim(0, ylim_top)
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.set_title("Classification metrics by task\n"
-                 "(threshold metrics at p = 0.5, bars = 1 SD over 20 seeds)")
+                 "(global out-of-fold, at each task's frozen threshold, "
+                 "bars = 1 SD over 20 seeds)")
     ax.legend(loc="upper center", ncol=legend_ncol, fontsize=legend_fontsize,
               framealpha=0.95)
     ax.grid(True, alpha=0.4, axis="y")
 
 
-def panel_confusions(ax, oof, tasks):
+def panel_confusions(ax, oof, tasks, thresholds=None):
     """Draws every task's confusion outcome as one comparable heatmap.
 
     Four separate 2x2 matrices would be the conventional display, but the
@@ -261,7 +271,7 @@ def panel_confusions(ax, oof, tasks):
     """
     cells, fracs = [], []
     for t in tasks:
-        m, _ = mean_confusion(oof, t)
+        m, _ = mean_confusion(oof, t, (thresholds or {}).get(t, 0.50))
         row = [m[0, 0], m[0, 1], m[1, 0], m[1, 1]]
         den = [m[0].sum(), m[0].sum(), m[1].sum(), m[1].sum()]
         cells.append(row)
@@ -284,7 +294,7 @@ def panel_confusions(ax, oof, tasks):
         lab.set_color(TASK_COLOR[t])
         lab.set_fontweight("bold")
     ax.tick_params(length=0)
-    ax.set_title("Confusion outcomes at p = 0.5\n"
+    ax.set_title("Confusion outcomes at each task's frozen threshold\n"
                  "(mean arm counts over 20 seeds, % within that true class)",
                  fontsize=10)
 
@@ -331,7 +341,7 @@ def panel_cohorts(ax, summ, tasks):
                      f"{int(r.n_arms)}", f"{int(r.n_binders)}",
                      f"{r.base_rate:.2f}", f"{int(r.n_clusters)}",
                      f"{int(r.n_features)}",
-                     f"{r.auc_oof_mean:.3f}", f"{r.recall_mean:.3f}"])
+                     f"{r.auc_oof_mean:.3f}", f"{r.recall_oof_mean:.3f}"])
     # Explicit widths: "Clusters" and "Features" overflow an even split.
     widths = [0.20, 0.09, 0.12, 0.10, 0.12, 0.12, 0.13, 0.11]
     tab = ax.table(cellText=rows, colLabels=head, loc="upper center",
@@ -403,7 +413,12 @@ def main():
     panel_curves(fig.add_subplot(gs[0, 0]), oof, tasks, "roc", summ)
     panel_curves(fig.add_subplot(gs[0, 1]), oof, tasks, "pr", summ)
     panel_bars(fig.add_subplot(gs[0, 2]), summ, tasks)
-    panel_confusions(fig.add_subplot(gs[1, 0]), oof, tasks)
+    # Reading the thresholds from the summary rather than from ml_utils keeps
+    # the figure describing the run it was given, including an older summary
+    # written before thresholds were recorded.
+    thresholds = (summ["threshold_mean"].to_dict()
+                  if "threshold_mean" in summ.columns else {})
+    panel_confusions(fig.add_subplot(gs[1, 0]), oof, tasks, thresholds)
     panel_threshold(fig.add_subplot(gs[1, 1]), oof, tasks)
     panel_cohorts(fig.add_subplot(gs[1, 2]), summ, tasks)
 
@@ -443,8 +458,8 @@ def main():
     plt.close(bars)
     cols = ["n_arms", "n_binders", "n_features", "n_role_bridge",
             "auc_oof_mean", "ap_oof_mean",
-            "accuracy_mean", "balanced_accuracy_mean", "precision_mean",
-            "recall_mean", "f1_mean", "auc_folds_used_mean"]
+            "accuracy_oof_mean", "balanced_accuracy_oof_mean", "precision_oof_mean",
+            "recall_oof_mean", "f1_oof_mean", "auc_folds_used_mean"]
     print(summ.loc[tasks, cols].round(4).to_string())
     summ.loc[tasks].to_csv(args.out.rsplit(".", 1)[0] + "_metrics.csv")
     print("min folds contributing to any task's fold-wise AUC:", nfold)

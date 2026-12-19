@@ -102,6 +102,42 @@ ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
 LIGAND_DEPENDENT_FAMILIES = frozenset({
     "core_tail_delta", "role_bridge", "salt_bridge", "water_bridge", "ligand"})
 
+# ── Frozen decision thresholds ───────────────────────────────────────────────
+# A prospective holdout test needs its threshold fixed before any holdout label
+# is seen, so these are constants rather than something each caller re-derives.
+#
+# 0.50 is sklearn's default, not a choice, and this model is not calibrated at
+# it: pooled out-of-fold arms predicted in the 0.40 to 0.50 band are binders 65
+# percent of the time, so 0.50 sits well past break-even. The values below are
+# the median threshold chosen by nested selection in ba_threshold_selection.py
+# (inner CV picks the threshold on training arms only, then it is applied once
+# to the held-out fold), over 35 held-out folds per task. They are stable:
+# pooled IQR 0.32 to 0.37, lcam 0.36 to 0.43, lca3s 0.30 to 0.37.
+#
+# What moving off 0.50 buys, measured on held-out folds, is recall at the cost
+# of precision, and the trade is NOT uniformly worth it:
+#   lca3s   +27 binders found for  +8 false positives   (F1 0.797 -> 0.871)
+#   pooled  +49 binders found for +62 false positives   (F1 0.734 -> 0.754)
+#   lcam    +18 binders found for +34 false positives   (F1 0.654 -> 0.658)
+# These were selected to maximize F1, which prices a missed binder and a false
+# positive equally. If an assay slot is cheaper than a missed hit, a lower
+# threshold is right; if the reverse, keep 0.50 for lcam and pooled. Revisit
+# these numbers when that cost ratio is known, rather than treating them as
+# tuned optima.
+#
+# lca95 is absent deliberately: nested selection was never run on that cohort,
+# so it has no measured threshold and callers fall back to DEFAULT_THRESHOLD.
+# "pooled_transferable" is the shipped model's second schema, the 62 columns
+# left after dropping LIGAND_DEPENDENT_FAMILIES. It gets its own measured value
+# because a schema missing 44 columns has no reason to break even at the same
+# cut: nested selection puts it at 0.37 (IQR 0.33 to 0.39), where it reaches
+# F1 0.732 against 0.699 at 0.50, and recall 0.718 against 0.584. Scored at
+# their own thresholds the two schemas sit at F1 0.754 (full) against 0.732,
+# which is the price of the schema that any ligand can be scored with.
+DEFAULT_THRESHOLD = 0.50
+PRODUCTION_THRESHOLD = {"pooled": 0.34, "pooled_transferable": 0.37,
+                        "lcam": 0.40, "lca3s": 0.34}
+
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 
 N_SPLITS = 7
