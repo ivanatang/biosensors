@@ -102,41 +102,66 @@ ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
 LIGAND_DEPENDENT_FAMILIES = frozenset({
     "core_tail_delta", "role_bridge", "salt_bridge", "water_bridge", "ligand"})
 
-# ── Frozen decision thresholds ───────────────────────────────────────────────
+# ── Frozen decision thresholds ───────────────────────────────────────────
 # A prospective holdout test needs its threshold fixed before any holdout label
 # is seen, so these are constants rather than something each caller re-derives.
 #
-# 0.50 is sklearn's default, not a choice, and this model is not calibrated at
-# it: pooled out-of-fold arms predicted in the 0.40 to 0.50 band are binders 65
-# percent of the time, so 0.50 sits well past break-even. The values below are
-# the median threshold chosen by nested selection in ba_threshold_selection.py
-# (inner CV picks the threshold on training arms only, then it is applied once
-# to the held-out fold), over 35 held-out folds per task. They are stable:
-# pooled IQR 0.32 to 0.37, lcam 0.36 to 0.43, lca3s 0.30 to 0.37.
+# Every cohort below uses ONE rule: the lowest cut on the 0.05 grid reaching 95
+# percent precision on the stored out-of-fold predictions (20 shuffle seeds, 10
+# for the transferable schema). An arm sent to assay should very likely bind, so
+# precision is held to a common standard and the cohorts are then compared on
+# the recall each can deliver at it. Precision and recall below are the mean
+# over seeds of each seed's global out-of-fold score, which is what the figures
+# report; the counts are that mean expressed per run over the cohort:
 #
-# What moving off 0.50 buys, measured on held-out folds, is recall at the cost
-# of precision, and the trade is NOT uniformly worth it:
-#   lca3s   +27 binders found for  +8 false positives   (F1 0.797 -> 0.871)
-#   pooled  +49 binders found for +62 false positives   (F1 0.734 -> 0.754)
-#   lcam    +18 binders found for +34 false positives   (F1 0.654 -> 0.658)
-# These were selected to maximize F1, which prices a missed binder and a false
-# positive equally. If an assay slot is cheaper than a missed hit, a lower
-# threshold is right; if the reverse, keep 0.50 for lcam and pooled. Revisit
-# these numbers when that cost ratio is known, rather than treating them as
-# tuned optima.
+#   cohort        cut   precision  worst seed   recall   binders found
+#   pooled        0.75      95.9%       93.1%    34.1%   29.0 of 85
+#   transferable  0.70      95.5%       91.2%    42.5%   36.1 of 85
+#   lca3s         0.65      95.2%       91.7%    55.3%   19.9 of 36
+#   lcam          0.80      97.5%       90.9%    18.0%    8.8 of 49
 #
-# lca95 is absent deliberately: nested selection was never run on that cohort,
-# so it has no measured threshold and callers fall back to DEFAULT_THRESHOLD.
-# "pooled_transferable" is the shipped model's second schema, the 62 columns
-# left after dropping LIGAND_DEPENDENT_FAMILIES. It gets its own measured value
-# because a schema missing 44 columns has no reason to break even at the same
-# cut: nested selection puts it at 0.37 (IQR 0.33 to 0.39), where it reaches
-# F1 0.732 against 0.699 at 0.50, and recall 0.718 against 0.584. Scored at
-# their own thresholds the two schemas sit at F1 0.754 (full) against 0.732,
-# which is the price of the schema that any ligand can be scored with.
+# "Maximize precision" has no useful literal answer: precision goes to 100
+# percent at a high enough cut by calling almost nothing (pooled reaches it at
+# 0.90 on 12 arms, lcam on 2). A fixed floor is what makes the four numbers
+# answerable and comparable, and the comparison it enables is the recall column:
+# at equal precision LCA-3-S recovers 55 percent of its binders, pooled 34, and
+# LCA alone 18, which is the clearest statement in the project that LCA is the
+# hard ligand.
+#
+# 0.50 is sklearn's default, not a choice, and no cohort is calibrated at it:
+# pooled out-of-fold arms predicted in the 0.40 to 0.50 band are binders 65
+# percent of the time.
+#
+# Three things justify the pooled 0.75 specifically, from
+# ba_threshold_justification_figure.py, and they transfer to the rest:
+#  - Precision is FLAT from 0.75 to 0.80 (95.9 against 95.8) while recall keeps
+#    falling, so 0.75 is the highest cut that still buys anything.
+#  - It is not an artefact of reading the curve it was chosen from: picking the
+#    cut on ten of the twenty shuffle seeds and measuring it on the other ten,
+#    over 40 splits, selects a median 0.74 and overstates precision by +0.26
+#    percentage points on average, +1.47 at the 90th percentile.
+#  - The cut must be FIXED, not re-selected per campaign. Nested selection under
+#    the same floor (chosen on inner folds, applied once to the held-out fold,
+#    35 folds) picks a median 0.70 but ranges 0.50 to 0.80 and delivers only
+#    88.2 percent precision at 44.0 percent recall, because precision at a high
+#    cut rests on few called arms and the inner estimate chases that noise.
+#
+# What this costs: pooled leaves 56 of its 85 binders uncalled. Any threshold is
+# equivalent to a claim about R, how many wasted assay slots one missed binder
+# is worth, and pooled 0.75 implies R near 0.08, one wasted assay treated as
+# costing 12 missed binders. That is a deliberate choice, not a tuned optimum.
+# The milder alternative measured for pooled is 0.65: 91.5 percent precision, 40
+# binders found, 3.8 wasted.
+#
+# lca95 is deliberately left at the default and is NOT part of the comparison.
+# It cannot reach 95 percent precision at any usable operating point: its cut
+# would be 0.85, which calls 4.1 arms per run and whose worst seed is 75 percent
+# precision, so the estimate is noise rather than an operating point. That the
+# earlier 95-sequence design cannot deliver high precision at any recall worth
+# having is itself a result, not a gap to paper over.
 DEFAULT_THRESHOLD = 0.50
-PRODUCTION_THRESHOLD = {"pooled": 0.34, "pooled_transferable": 0.37,
-                        "lcam": 0.40, "lca3s": 0.34}
+PRODUCTION_THRESHOLD = {"pooled": 0.75, "pooled_transferable": 0.70,
+                        "lcam": 0.80, "lca3s": 0.65}
 
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 

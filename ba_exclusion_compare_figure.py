@@ -105,7 +105,11 @@ def panel_single(ax, summ: pd.DataFrame, tasks):
     ax.set_xticks(base)
     ax.set_xticklabels([lab for _, lab in metrics], fontsize=9)
     ax.set_ylabel("Score (mean of 20 seeds, bars = 1 SD)", fontsize=10)
-    ax.set_ylim(0, 1.12)
+    # At a 95 percent precision operating point three precision bars reach 0.98,
+    # so an in-axes legend sits on their value labels. The extra headroom keeps
+    # the legend clear of them without rescaling the bars themselves.
+    ax.set_ylim(0, 1.34)
+    ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.legend(fontsize=8, loc="upper left", ncol=2, framealpha=0.9)
     ax.grid(True, alpha=0.4, axis="y")
 
@@ -215,22 +219,35 @@ def main():
         "on the concatenated out-of-fold predictions, not averaged per fold: "
         "19 percent of folds hold fewer than 5 binders, and a fold with one "
         "binder returns an F1 of 0 or 1 by arithmetic rather than by skill. "
-        f"Each is taken at that task's frozen decision threshold ({thr}), "
-        "chosen by nested selection on training arms only and fixed before any "
-        "holdout is seen; the 95-sequence task keeps 0.50 because nested "
-        "selection was never run on it. These bars are mildly optimistic for "
-        "F1, precision and recall, because the threshold was picked on the same "
-        "out-of-fold predictions they are scored on. Selecting it strictly "
-        "inside cross-validation instead gives held-out F1 0.754 pooled against "
-        "0.778 here, 0.658 against 0.694 for LCA and 0.871 against 0.871 for "
-        "LCA-3-S; read those as the expected holdout values. Moving off 0.50 "
-        "buys recall at the cost of precision, and only LCA-3-S gains clearly "
-        "(27 more binders found for 8 more false positives, against 49 for 62 "
-        "pooled). ROC AUC is threshold-free, unaffected by any of this, and is "
-        "the number to compare across tasks. The "
-        "95-sequence task is a different cohort, unaffected by the exclusion, "
-        "and runs without the role_bridge family entirely: its only source "
-        "predates the ligand bond-order fix while its other features do not.")
+        f"Each is taken at that task's frozen decision threshold ({thr}), fixed "
+        "before any holdout is seen. The three bile acid tasks share ONE rule: "
+        "the lowest cut on the 0.05 grid reaching 95 percent precision, because "
+        "an arm sent to assay should very likely bind. Precision is therefore "
+        "matched by construction and its bars carry no information; the "
+        "comparison the figure exists to make is RECALL at that common "
+        "standard, where LCA-3-S recovers 55 percent of its binders, pooled 34 "
+        "and LCA alone 18. That is the clearest statement here that LCA is the "
+        "hard ligand, and it is not visible in ROC AUC, which is threshold-free "
+        "and remains the right cross-task summary of ranking. "
+        "Maximising precision has no useful literal answer, since precision "
+        "reaches 100 percent at a high enough cut by calling almost nothing "
+        "(pooled at 0.90 calls 12 arms, LCA 2), so a common floor is what makes "
+        "the four numbers answerable at all. "
+        "The standard costs recall deliberately: pooled finds 29 of its 85 "
+        "binders and spends 1.2 assay slots on nonbinders, against 53 found and "
+        "7.7 wasted at the 0.50 default. Choosing that cut on ten of the twenty "
+        "shuffle seeds and measuring it on the other ten overstates precision "
+        "by only 0.26 percentage points on average, so these bars are not an "
+        "artefact of the threshold having been read off the same predictions; "
+        "see ba_threshold_justification.png. "
+        "The 95-sequence task is the one bar outside the rule, left at 0.50. It "
+        "is a different cohort unaffected by the exclusion, it runs without the "
+        "role_bridge family entirely (its only source predates the ligand "
+        "bond-order fix while its other features do not), and it cannot reach "
+        "95 percent precision at any usable point: that cut would be 0.85, "
+        "calling 4.1 arms per run with a worst seed of 75 percent. Its "
+        "precision, recall and F1 are therefore NOT comparable with the other "
+        "three.")
     wrapped, bottom, y = caption_layout(cap1, fig_h)
     fig.set_layout_engine("constrained", rect=(0.005, bottom, 0.99, 0.94 - bottom))
     fig.text(0.012, y, wrapped, va="top", ha="left", fontsize=8.5)

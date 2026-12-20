@@ -208,7 +208,7 @@ def panel_curves(ax, oof, tasks, kind, summ):
 
 def panel_bars(ax, summ, tasks, value_rotation: int = 90, value_fontsize: float = 7.0,
                label_fontsize: float = 8.0, legend_ncol: int = 2,
-               legend_fontsize: float = 7.5, ylim_top: float = 1.32):
+               legend_fontsize: float = 7.5, ylim_top: float = 1.46):
     """Draws grouped metric bars, one cluster per metric and one bar per task.
 
     Each bar is annotated with its own value, placed clear of the error bar so
@@ -225,7 +225,9 @@ def panel_bars(ax, summ, tasks, value_rotation: int = 90, value_fontsize: float 
         label_fontsize: Point size of the metric tick labels.
         legend_ncol: Legend columns.
         legend_fontsize: Point size of the legend text.
-        ylim_top: Top of the y axis. Only as much headroom as the value labels
+        ylim_top: Top of the y axis. Headroom for the value labels AND the
+            in-axes legend above them; at a 95 percent precision operating
+            point the tallest bars reach 0.98, so this cannot be tight.
             and the legend need; no metric here can exceed 1.
     """
     n = len(tasks)
@@ -444,12 +446,13 @@ def main():
     bax = bars.add_subplot(111)
     panel_bars(bax, summ, tasks, value_rotation=0, value_fontsize=9,
                label_fontsize=11, legend_ncol=4, legend_fontsize=10,
-               ylim_top=1.18)
+               ylim_top=1.46)
     bax.set_title("Generalizable PYR1 bile-acid binder model: classification "
                   "metrics by task\n"
                   "7-fold StratifiedGroupKFold, sequence clusters at 0.875 "
                   "identity, 20 seeds, grouped out-of-fold\n"
-                  "(threshold metrics at p = 0.5, error bars = 1 SD over seeds)",
+                  "(each bile-acid task at its own 95%-precision cut, so "
+                  "precision is matched and recall is the comparison; 1 SD)",
                   fontsize=11)
     if note:
         bars.supxlabel(note, fontsize=9, color="#555555")

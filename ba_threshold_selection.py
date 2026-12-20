@@ -43,19 +43,33 @@ GRID = np.round(np.arange(0.15, 0.81, 0.01), 2)
 INNER_SPLITS = 4
 
 
-def pick_threshold(y, prob, objective: str) -> float:
+def pick_threshold(y, prob, objective: str, target: float = 0.95) -> float:
     """Returns the grid threshold maximizing an objective on given predictions.
 
     Args:
         y: Binary labels.
         prob: Predicted probability of the positive class.
-        objective: Either "f1" or "balanced_accuracy".
+        objective: "f1", "balanced_accuracy", or "precision_target".
+        target: Precision floor for the "precision_target" objective. Ignored
+            by the other two.
 
     Returns:
         float: Best threshold. Ties resolve to the lowest, which favors recall,
         the side that matters when a missed binder costs an assay that is never
         run while a false positive costs one that is.
     """
+    if objective == "precision_target":
+        # A precision floor is a constraint, not a quantity to maximize: pushing
+        # precision as high as it will go ends at a threshold that calls two or
+        # three arms, where precision is estimated on almost nothing. So take
+        # the LOWEST threshold clearing the floor, which keeps the most recall
+        # the constraint allows. When no threshold clears it on this inner fold,
+        # fall back to the most precise one rather than silently returning the
+        # grid minimum, which would invert the objective.
+        prec = np.array([precision_score(y, (prob >= t).astype(int),
+                                         zero_division=0) for t in GRID])
+        ok = np.flatnonzero(prec >= target)
+        return float(GRID[ok[0]] if ok.size else GRID[int(np.argmax(prec))])
     fn = (f1_score if objective == "f1" else balanced_accuracy_score)
     kw = dict(zero_division=0) if objective == "f1" else {}
     scores = [fn(y, (prob >= t).astype(int), **kw) for t in GRID]
@@ -63,7 +77,7 @@ def pick_threshold(y, prob, objective: str) -> float:
 
 
 def run(mode: str, n_seeds: int, objective: str,
-        transferable_only: bool = False) -> pd.DataFrame:
+        transferable_only: bool = False, target: float = 0.95) -> pd.DataFrame:
     """Scores nested threshold selection against the fixed 0.50 default.
 
     Args:
@@ -92,7 +106,7 @@ def run(mode: str, n_seeds: int, objective: str,
                                          random_state=seed)
             inner_prob = cross_val_predict(pipe, X[tr], y[tr], cv=inner,
                                            groups=groups[tr], method="predict_proba")[:, 1]
-            t = pick_threshold(y[tr], inner_prob, objective)
+            t = pick_threshold(y[tr], inner_prob, objective, target)
             pipe.fit(X[tr], y[tr])
             p_te = pipe.predict_proba(X[te])[:, 1]
             rows.append(dict(
@@ -119,14 +133,18 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--n_seeds", type=int, default=5)
     p.add_argument("--modes", nargs="+", default=["pooled", "lcam", "lca3s"])
-    p.add_argument("--objective", default="f1", choices=["f1", "balanced_accuracy"])
+    p.add_argument("--objective", default="f1",
+                   choices=["f1", "balanced_accuracy", "precision_target"])
+    p.add_argument("--precision_target", type=float, default=0.95,
+                   help="Precision floor for the precision_target objective.")
     p.add_argument("--transferable_only", action="store_true")
     p.add_argument("--out", default=None,
                    help="Output CSV. Defaults to the full-schema filename.")
     args = p.parse_args()
 
     os.makedirs(OUTDIR, exist_ok=True)
-    df = pd.concat([run(m, args.n_seeds, args.objective, args.transferable_only)
+    df = pd.concat([run(m, args.n_seeds, args.objective, args.transferable_only,
+                       args.precision_target)
                     for m in args.modes], ignore_index=True)
     out = args.out or (f"{OUTDIR}/ba_threshold_nested"
                        + ("_transferable" if args.transferable_only else "") + ".csv")

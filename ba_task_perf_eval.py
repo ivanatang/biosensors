@@ -59,7 +59,10 @@ def parse_args():
     p.add_argument("--identity_threshold", type=float, default=0.875)
     p.add_argument("--n_seeds", type=int, default=20)
     p.add_argument("--tasks", nargs="+", default=TASKS, choices=TASKS)
-    p.add_argument("--out_prefix", default="ba_task_perf")
+    # Defaulting to the bare name wrote results to the repo root while every
+    # figure reads analysis/ML/task_perf/, so a rerun looked successful and
+    # changed nothing the figures saw.
+    p.add_argument("--out_prefix", default="analysis/ML/task_perf/ba_task_perf")
     p.add_argument("--threshold", default="frozen",
                    help="Decision threshold for the _oof threshold metrics. "
                         "'frozen' uses ml_utils.PRODUCTION_THRESHOLD per task "

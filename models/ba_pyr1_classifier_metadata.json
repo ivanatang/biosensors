@@ -20,7 +20,7 @@
   "label_col": "Label_corr",
   "ba_table": "ba_500ns_feat_table_280_persist.csv",
   "fit_date": "2026-12-19",
-  "git_commit": "8eeb29b-dirty",
+  "git_commit": "f841ca8-dirty",
   "sklearn_version": "1.7.2",
   "numpy_version": "2.3.3",
   "pandas_version": "2.3.2",
@@ -328,7 +328,7 @@
       ],
       "n_train_arms": 277,
       "n_train_binders": 85,
-      "threshold": 0.34
+      "threshold": 0.75
     },
     "transferable": {
       "feature_cols": [
@@ -512,7 +512,7 @@
       ],
       "n_train_arms": 277,
       "n_train_binders": 85,
-      "threshold": 0.37
+      "threshold": 0.7
     }
   }
 }
