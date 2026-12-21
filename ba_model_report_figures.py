@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Builds the two reporting figures for the bile acid binder classifier.
 
-Figure 1 summarises the shipped pooled model alone at its frozen 0.75 cut: what
-it calls, what those calls are worth, and where its scores sit. Figure 2 places
-the same metrics for the pooled model beside the three single-cohort tasks, so
-the ligands can be compared.
+Figure 1 summarises the shipped pooled model alone at its frozen cut: what it
+calls, what those calls are worth, where its scores sit, and how diverse in
+sequence space the designs it calls actually are. Figure 2 places the same
+metrics for the pooled model beside the three single-cohort tasks, so the
+ligands can be compared.
+
+The diversity panel exists because precision alone cannot tell a model that
+finds many different binders from one that finds a single family over and over,
+and at a high threshold this model does the latter.
 
 Both figures are rendered from ONE metrics computation, so the pooled numbers
 are identical in each by construction rather than by coincidence.
@@ -29,11 +34,13 @@ from matplotlib.lines import Line2D
 from sklearn.metrics import (average_precision_score, roc_auc_score, roc_curve,
                              precision_recall_curve)
 
+from ba_binder_diversity import diversity_at
 from ml_utils import PRODUCTION_THRESHOLD, DEFAULT_THRESHOLD
 
 OOF = "analysis/ML/task_perf/ba_task_perf_oof.csv.gz"
 OUT_POOLED = "analysis/ML/ba_pooled_model_report.png"
 OUT_TASKS = "analysis/ML/ba_task_model_report.png"
+BA_TABLE = "ba_500ns_feat_table_280_persist.csv"
 
 TASK_COLOR = {"lca95": "#785EF0", "lcam": "#648FFF",
               "lca3s": "#FFB000", "pooled": "#DC267F"}
@@ -203,6 +210,51 @@ def draw_metric_bars(ax, stats_by_task, tasks, title: str, metrics=None,
               ncol=2 if n > 1 else 1, framealpha=0.95)
 
 
+def panel_diversity(ax, div):
+    """Draws how diverse in sequence space the model's calls are.
+
+    The question a high precision cannot answer is whether the calls are one
+    family found repeatedly. Plotting the pairwise identity of the called
+    designs against that of the true binders answers it directly: a called
+    distribution sitting to the RIGHT of the binder distribution means the
+    model is more self-similar than the binders it is trying to find.
+
+    Args:
+        ax: Axes to draw on.
+        div: The dict returned by ba_binder_diversity.diversity_at.
+    """
+    # Identity over 16 positions takes only 17 possible values, k/16, so a
+    # free-running histogram aliases: some bins catch two values and some none,
+    # which is what made an earlier version of this panel look jagged. Count on
+    # the exact levels instead and join them.
+    levels = np.arange(div["n_var"] + 1) / div["n_var"]
+    series = [("Whole cohort", div["id_cohort"], "0.55", "o"),
+              ("True binders", div["id_binders"], "#785EF0", "s"),
+              ("Designs the model calls", div["id_called"],
+               TASK_COLOR["pooled"], "D")]
+    for lab, vals, col, mk in series:
+        idx = np.rint(vals * div["n_var"]).astype(int)
+        frac = np.bincount(idx, minlength=len(levels)) / len(vals)
+        ax.plot(levels, 100 * frac, marker=mk, ms=4.5, lw=2.0, color=col,
+                label=f"{lab} (mean {100 * vals.mean():.0f}%)")
+        ax.axvline(vals.mean(), color=col, lw=1.1, ls=":", alpha=0.85)
+    ax.set_xlabel(f"Pairwise sequence identity over the {div['n_var']} "
+                  f"designed positions")
+    ax.set_ylabel("Percent of design pairs")
+    ax.set_title("C. Sequence diversity of the calls", fontsize=11, loc="left")
+    ax.legend(fontsize=8, loc="upper left", framealpha=0.9)
+    ax.grid(True, alpha=0.4)
+    motif = ", ".join(f"{p + 1}{aa}" for p, aa in sorted(div["motif"].items()))
+    ax.text(0.98, 0.58,
+            f"{div['n_called']} designs called, {div['n_correct']} bind\n"
+            f"{div['clusters_hit']} of {div['clusters_binder']} binder clusters "
+            f"reached\n"
+            f"{div['novel']} of {div['novel_pool']} binders found that lack\n"
+            f"the {motif} motif",
+            transform=ax.transAxes, ha="right", va="top", fontsize=8.2,
+            bbox=dict(boxstyle="round,pad=0.45", fc="white", ec="0.7"))
+
+
 def panel_roc(ax, oof: pd.DataFrame, s: dict):
     """Draws the pooled ROC curve with the shipped operating point marked.
 
@@ -255,22 +307,24 @@ def caption(fig, paragraphs, width: int = 150, fontsize: float = 8.3):
     return (len(lines) * fontsize * 1.35 / 72.0 + 0.16) / fig.get_size_inches()[1]
 
 
-def figure_pooled(oof: pd.DataFrame, stats: dict, out: str):
+def figure_pooled(oof: pd.DataFrame, stats: dict, out: str, div: dict):
     """Builds the single-model report for the shipped pooled classifier.
 
     Args:
         oof: Stored out-of-fold predictions.
         stats: Metrics dict keyed by cohort.
         out: Output path.
+        div: Design-level diversity summary from ba_binder_diversity.
     """
     s = stats["pooled"]
     fpr = s["fp"] / (s["fp"] + s["tn"])
-    fig = plt.figure(figsize=(13.8, 7.4), constrained_layout=True)
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.25, 1.0])
+    fig = plt.figure(figsize=(18.6, 7.2), constrained_layout=True)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 0.95, 1.15])
     draw_metric_bars(fig.add_subplot(gs[0]), stats, ["pooled"],
                      "A. Metric summary, with chance marked on each bar",
                      show_cut=False)
     panel_roc(fig.add_subplot(gs[1]), oof, s)
+    panel_diversity(fig.add_subplot(gs[2]), div)
     fig.suptitle("Shipped pooled bile acid binder classifier at its frozen "
                  f"{s['threshold']:.2f} threshold", fontsize=13, y=0.995)
 
@@ -299,50 +353,65 @@ def figure_pooled(oof: pd.DataFrame, stats: dict, out: str):
         f"AP by the base rate gives a ratio whose ceiling is 1/base and so "
         f"differs from cohort to cohort.",
 
-        f"Why average precision ({s['ap_mean']:.3f}) is lower than precision at "
-        f"the cut ({s['precision_mean']:.3f}), though both are called "
-        f"precision. The second is ONE point: of the "
-        f"{s['tp'] + s['fp']:.0f} arms the model calls at {s['threshold']:.2f}, "
-        f"{100 * s['precision_mean']:.1f} percent bind. Average precision is "
-        f"the area under the whole precision-recall curve, that is the average "
-        f"of precision over every threshold from calling one arm to calling "
-        f"all {s['n_arms']}. Precision falls as the model reaches deeper for "
-        f"more binders: on this cohort it is 0.978 at recall 0.20, 0.951 at "
-        f"recall 0.34 where the shipped cut sits, 0.838 at recall 0.70 and "
-        f"0.307 at recall 1.00, which is the base rate. Averaging that decline "
-        f"gives {s['ap_mean']:.3f}. So the cut is not better than the average, "
-        f"it sits on the easy end of the same curve. The two also answer "
-        f"different questions and are not interchangeable: precision at a cut "
-        f"can be pushed arbitrarily close to 1 by calling fewer arms, while "
-        f"average precision cannot be moved by a threshold at all, which is "
-        f"why it, not precision, is the number to judge the model by.",
+        f"Average precision ({s['ap_mean']:.3f}) and precision at the cut "
+        f"({s['precision_mean']:.3f}) are both called precision but answer "
+        f"different questions. The second is ONE point: of the "
+        f"{s['tp'] + s['fp']:.0f} arms called at {s['threshold']:.2f}, "
+        f"{100 * s['precision_mean']:.1f} percent bind. The first is the area "
+        f"under the whole precision-recall curve, the average of precision over "
+        f"every threshold from calling one arm to calling all {s['n_arms']}. "
+        f"Precision falls as the model reaches deeper: 0.978 at recall 0.20, "
+        f"0.908 at recall 0.50, 0.838 at recall 0.70 and 0.307 at recall 1.00, "
+        f"which is the base rate. That the two nearly agree here is a property "
+        f"of this cut, not a coincidence: {s['threshold']:.2f} sits near the "
+        f"middle of that decline, where point precision meets the curve's "
+        f"average. At the old 0.75 the same pair read 0.845 against 0.959, "
+        f"because that cut sampled only the easy end. Only average precision is "
+        f"a property of the model: precision at a cut can be pushed arbitrarily "
+        f"close to 1 by calling fewer arms.",
 
         f"(B) The ranking on its own, across every threshold. The shipped cut "
-        f"is {s['threshold']:.2f}, not 0.50: it is the lowest cut reaching 95 "
-        f"percent precision, chosen because an arm sent to assay should very "
-        f"likely bind, and frozen before any holdout is seen. In assay terms "
-        f"one pass over the {s['n_arms']} arms calls "
-        f"{s['tp'] + s['fp']:.0f} arms, of which {s['tp']:.0f} bind and "
+        f"is {s['threshold']:.2f}, chosen for DISCOVERY and frozen before any "
+        f"holdout is seen. In assay terms one pass over the {s['n_arms']} arms "
+        f"calls {s['tp'] + s['fp']:.0f}, of which {s['tp']:.0f} bind and "
         f"{s['fp']:.1f} do not, while {s['fn']:.0f} real binders go uncalled. "
-        f"Those 56 are the price of the operating point rather than a defect "
-        f"of the ranking, which is why the curve is drawn without it: the same "
-        f"model reaches far higher true positive rates further along, at cuts "
-        f"that admit more false positives.",
+        f"A higher cut is available and buys precision: 0.75 reaches 96 "
+        f"percent, but see panel C for what it costs.",
+
+        f"(C) Why the cut is {s['threshold']:.2f} rather than 0.75. Identity is "
+        f"measured over the {div['n_var']} designed positions only, since the "
+        f"other {181 - div['n_var']} residues are constant and every pair in "
+        f"this cohort is already 91 percent identical over the full length. "
+        f"Counting is per DESIGN: an arm is a (design, ligand) pair, so a "
+        f"design simulated against both ligands would otherwise be counted "
+        f"twice. At 0.75 the called distribution sat far to the right of the "
+        f"binder distribution, 70 percent mean identity against 37, every one "
+        f"of its 21 calls carried the "
+        + ", ".join(f"{p + 1}{aa}" for p, aa in sorted(div['motif'].items()))
+        + f" motif, and it returned NONE of the {div['novel_pool']} binders "
+        f"lacking that motif: high precision bought by finding one family "
+        f"repeatedly. At {s['threshold']:.2f} the called distribution moves "
+        f"left to {100 * div['id_called'].mean():.0f} percent, "
+        f"{div['clusters_hit']} of {div['clusters_binder']} binder-bearing "
+        f"clusters are reached instead of 8, and {div['novel']} of those "
+        f"{div['novel_pool']} diverse binders are recovered. The calls remain "
+        f"more self-similar than the binders are, so this narrows the gap "
+        f"rather than closing it.",
 
         f"Honest limits. Precision is NOT a property of the model alone: it "
         f"depends on how common binders are wherever the model is applied. What "
         f"does belong to the model is its rate pair at this cut, true positive "
-        f"rate {s['recall_mean']:.3f} at false positive rate {fpr:.4f}. "
-        f"Holding "
-        f"those fixed, the same threshold would return about 93 percent "
-        f"precision on a set that is 20 percent binders and about 85 percent on "
-        f"one that is 10 percent. A new ligand library is usually less enriched "
-        f"than one already iterated on, so {100 * s['precision_mean']:.1f} "
-        f"percent must not be promised forward. Separately, a sequence-only "
-        f"baseline outranks these features on this cohort (AUC 0.933 against "
-        f"{s['auc_mean']:.3f}), which no threshold choice changes.",
+        f"rate {s['recall_mean']:.3f} at false positive rate {fpr:.4f}, so "
+        f"{100 * s['precision_mean']:.1f} percent must not be promised forward "
+        f"to a new ligand library, which is usually less enriched than one "
+        f"already iterated on. The motif in panel C is a DESCRIPTION of what "
+        f"the model calls, read off its own predictions, not a validated rule; "
+        f"its apparent specificity is in-sample. And a sequence-only baseline "
+        f"outranks these features both overall (AUC 0.933 against "
+        f"{s['auc_mean']:.3f}) and on the motif-free designs specifically "
+        f"(AP 0.655 against 0.456), which no threshold choice changes.",
     ]
-    bottom = caption(fig, cap, width=178)
+    bottom = caption(fig, cap, width=268)
     fig.get_layout_engine().set(rect=(0.005, bottom, 0.99, 0.945 - bottom))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     fig.savefig(out, dpi=300)
@@ -408,14 +477,16 @@ def figure_tasks(oof: pd.DataFrame, stats: dict, out: str):
         "are out-of-fold over 20 shuffle seeds with 0.875-identity sequence "
         "clusters held whole, so no design family spans a fold.",
 
-        "Everything shown is threshold-free. Precision and recall at each "
-        "cohort's frozen cut are deliberately absent: those cuts differ (LCA "
-        "0.80, LCA-3-S 0.65, pooled 0.75) and were each chosen to reach the "
-        "same 95 percent precision, so plotting them would compare numbers that "
-        "are equal by construction while hiding that they spend very different "
-        "budgets, 9 assays per pass for LCA against 30 for pooled. They belong "
-        "in the single-model report, where they describe one deployment, and "
-        "are given there.",
+        "Everything shown is threshold-free, which is the whole point of this "
+        "figure: it asks how well each cohort can be RANKED, a property of the "
+        "features and the task that no choice of cut can change. Precision and "
+        "recall are deliberately absent even though all four cohorts now share "
+        "one 0.45 cut and would therefore be comparable. They describe a "
+        "deployment decision rather than the model, and they move whenever that "
+        "decision is revisited, as it was when the cut went from a "
+        "95-percent-precision 0.75 to a discovery-oriented 0.45. The "
+        "operating-point view is given in ba_pooled_model_report.png for the "
+        "shipped model and in ba_task_perf_277_bars.png for all four cohorts.",
 
         "ROC AUC is independent of how common binders are. Normalising average "
         "precision by (AP - base) / (1 - base) puts chance at 0 and a perfect "
@@ -449,7 +520,8 @@ def main():
     """Builds both reporting figures from one metrics computation."""
     oof = pd.read_csv(OOF)
     stats = {t: metrics_for(oof, t) for t in TASK_ORDER}
-    figure_pooled(oof, stats, OUT_POOLED)
+    div = diversity_at(stats["pooled"]["threshold"], BA_TABLE, OOF)
+    figure_pooled(oof, stats, OUT_POOLED, div)
     figure_tasks(oof, stats, OUT_TASKS)
     print("\npooled numbers, identical in both figures:")
     s = stats["pooled"]

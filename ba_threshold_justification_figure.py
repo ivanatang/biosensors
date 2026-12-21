@@ -25,9 +25,9 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
+from ml_utils import PRODUCTION_THRESHOLD
+
 OOF = "analysis/ML/task_perf/ba_task_perf_oof.csv.gz"
-NESTED_F1 = "analysis/ML/threshold/ba_threshold_nested.csv"
-NESTED_P95 = "analysis/ML/threshold/ba_threshold_nested_precision95.csv"
 OUT = "analysis/ML/ba_threshold_justification.png"
 
 # IBM colorblind-safe palette, per the project convention.
@@ -42,7 +42,7 @@ GRID = np.round(np.arange(0.05, 0.96, 0.01), 2)
 # individual arms fall on. 0.05 keeps roughly three binders in each step.
 STEP = 0.05
 COARSE = np.round(np.arange(0.15, 0.81, STEP), 2)
-CANDIDATES = [0.34, 0.50, 0.65, 0.75]
+CANDIDATES = [0.45, 0.55, 0.65, 0.75]
 
 
 def load_counts(oof_csv: str, task: str = "pooled"):
@@ -86,37 +86,6 @@ def at(values, t: float):
         The value at that threshold.
     """
     return values[..., int(np.argmin(np.abs(GRID - t)))]
-
-
-def nested_summary(path: str, mode: str = "pooled"):
-    """Summarises a nested threshold-selection run, if it is on disk.
-
-    Nested selection picks the threshold on inner folds of the training arms
-    only, then applies it once to the held-out fold, so its precision is an
-    honest prospective estimate rather than one read off the same predictions
-    the threshold was chosen from.
-
-    Args:
-        path: Path to the run's per-fold CSV.
-        mode: Cohort to summarise. These files hold every cohort the run
-            covered, so reading one whole would average lcam and lca3s folds
-            into a number reported as pooled.
-
-    Returns:
-        dict or None: median/IQR of the selected threshold and the held-out
-        precision and recall pooled over folds, or None if the file is absent.
-    """
-    if not os.path.exists(path):
-        return None
-    d = pd.read_csv(path)
-    d = d[d["mode"] == mode]
-    if d.empty:
-        return None
-    tp, fp, npos = d.tp_sel.sum(), d.fp_sel.sum(), d.n_pos.sum()
-    return dict(median=d.threshold.median(), q1=d.threshold.quantile(0.25),
-                q3=d.threshold.quantile(0.75), n_folds=len(d),
-                precision=tp / (tp + fp) if tp + fp else float("nan"),
-                recall=tp / npos)
 
 
 def selection_optimism(oof_csv: str, target: float = 0.95, n_rep: int = 40):
@@ -191,13 +160,13 @@ def panel_pr(ax, tp, fp, fn, chosen: float):
     for t in CANDIDATES:
         ax.axvline(t, color="0.55" if t != chosen else "0.15", lw=1.0,
                    ls="--" if t != chosen else "-", zorder=1)
-    ax.annotate(f"chosen\n{chosen:.2f}", xy=(chosen, 20), xytext=(chosen - 0.21, 13),
+    ax.annotate(f"chosen\n{chosen:.2f}", xy=(chosen, 55), xytext=(chosen + 0.09, 42),
                 fontsize=8, color="0.15",
                 arrowprops=dict(arrowstyle="->", color="0.15", lw=1.0))
     ax.set_xlabel("Decision threshold on predicted binding probability", fontsize=9)
     ax.set_ylabel("Percent", fontsize=9)
-    ax.set_title("A. Precision rises, recall falls, and precision stops rising "
-                 "near 0.75", fontsize=9.5, loc="left")
+    ax.set_title("A. Precision rises and recall falls across the whole range",
+                 fontsize=9.5, loc="left")
     ax.set_xlim(0.05, 0.95)
     ax.set_ylim(0, 102)
     ax.legend(fontsize=8, loc="lower left", framealpha=0.9)
@@ -234,6 +203,50 @@ def panel_rate(ax, tp, fp, chosen: float):
                  fontsize=9.5, loc="left")
     ax.set_xlim(0.05, 0.95)
     ax.grid(True, alpha=0.4, which="both")
+
+
+def panel_diversity(ax, div_csv: str, chosen: float):
+    """Draws what each threshold buys in sequence coverage, and what it costs.
+
+    This is the panel that justifies the shipped cut. Precision alone cannot
+    distinguish a model that finds many different binders from one that finds
+    the same family repeatedly, and at a high cut this model does the latter:
+    it returns none of the binders that lack its calls' shared motif.
+
+    Args:
+        ax: Axes to draw on.
+        div_csv: Path to ba_binder_diversity.py's sweep table.
+        chosen: The shipped threshold, marked on the panel.
+    """
+    t = pd.read_csv(div_csv).sort_values("cut")
+    pool = int(t["novel_pool"].iloc[0])
+    ax.plot(t["cut"], t["novel"], "o-", color="#648FFF", lw=2.0,
+            label=f"Binders found outside the motif (of {pool})")
+    ax.plot(t["cut"], t["binder_clusters"], "s-", color="#FFB000", lw=2.0,
+            label="Binder clusters reached (of 27)")
+    ax.set_xlabel("Decision threshold")
+    ax.set_ylabel("Count of designs or clusters")
+    ax.invert_xaxis()
+    ax.grid(True, alpha=0.4)
+    ax2 = ax.twinx()
+    ax2.plot(t["cut"], 100 * t["precision"], "^--", color="#DC267F", lw=1.6,
+             label="Precision (right axis)")
+    ax2.set_ylabel("Design-level precision (%)", color="#DC267F")
+    ax2.tick_params(axis="y", colors="#DC267F")
+    ax2.set_ylim(30, 103)
+    ax.axvline(chosen, color="0.25", lw=1.3, ls=":")
+    row = t.loc[(t["cut"] - chosen).abs().idxmin()]
+    ax.annotate(f"shipped {chosen:.2f}\n{int(row['novel'])} novel, "
+                f"{int(row['binder_clusters'])} clusters\n"
+                f"{100 * row['precision']:.0f}% precise",
+                xy=(chosen, row["novel"]), xytext=(0.05, 0.34),
+                textcoords="axes fraction", fontsize=8.2,
+                arrowprops=dict(arrowstyle="->", lw=1.0, color="0.25"))
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax.legend(h1 + h2, l1 + l2, fontsize=8, loc="upper left", framealpha=0.9)
+    ax.set_title("B. What a lower cut buys, and what it costs",
+                 fontsize=11, loc="left")
 
 
 def panel_outcomes(ax, tp, fp, fn, n_pos: float, chosen: float):
@@ -352,7 +365,11 @@ def caption_layout(fig, text, width: int = 158, fontsize: float = 8.3):
 def main():
     """Builds and writes the threshold justification figure."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--chosen", type=float, default=0.75)
+    # Defaults to whatever is shipped, so the figure cannot drift out of step
+    # with the constant the model actually uses.
+    ap.add_argument("--chosen", type=float,
+                    default=PRODUCTION_THRESHOLD["pooled"])
+    ap.add_argument("--diversity", default="analysis/ML/ba_binder_diversity.csv")
     ap.add_argument("--oof", default=OOF)
     ap.add_argument("--out", default=OUT)
     args = ap.parse_args()
@@ -368,48 +385,19 @@ def main():
     fig = plt.figure(figsize=(11.0, 9.4), constrained_layout=True)
     gs = fig.add_gridspec(2, 2)
     panel_pr(fig.add_subplot(gs[0, 0]), tp, fp, fn, chosen)
-    panel_rate(fig.add_subplot(gs[0, 1]), tp, fp, chosen)
+    panel_diversity(fig.add_subplot(gs[0, 1]), args.diversity, chosen)
     panel_outcomes(fig.add_subplot(gs[1, 0]), tp, fp, fn, n_pos, chosen)
     panel_ratio(fig.add_subplot(gs[1, 1]), tp, fp, chosen)
 
     fig.suptitle("Choosing the decision threshold for the pooled bile acid "
                  "binder classifier", fontsize=12, y=0.995)
 
-    n_f1 = nested_summary(NESTED_F1)
-    n_p95 = nested_summary(NESTED_P95)
-    # Two validations, which say different things and are both needed. Reading
-    # a threshold off a curve and scoring it on the same curve is circular, so
-    # the first measures that circularity directly; the second asks whether the
-    # threshold should be re-selected per campaign at all, and finds it should
-    # not.
+    div = pd.read_csv(args.diversity).sort_values("cut")
+    row = div.loc[(div["cut"] - chosen).abs().idxmin()]
+    hi = div.loc[(div["cut"] - 0.75).abs().idxmin()]
+    # Reading a threshold off a curve and scoring it on the same curve is
+    # circular, so this measures that circularity directly.
     opt = selection_optimism(args.oof)
-    nested_txt = (
-        f"Validation. Choosing the cut on ten of the twenty shuffle seeds and "
-        f"measuring it on the other ten, over 40 random splits, selects a median "
-        f"{opt['median_pick']:.2f} (10th to 90th percentile "
-        f"{opt['p10']:.2f} to {opt['p90']:.2f}) and overstates precision by only "
-        f"{100 * opt['mean_gap']:+.2f} percentage points on average "
-        f"({100 * opt['p90_gap']:+.2f} at the 90th percentile), so a fixed "
-        f"{chosen:.2f} is not an artefact of having read this figure.")
-    if n_p95:
-        nested_txt += (
-            f" Re-selecting the cut per fold is a different and worse procedure: "
-            f"nested selection under a 95 percent precision floor "
-            f"({n_p95['n_folds']} held-out folds, threshold chosen on inner folds "
-            f"of the training arms only) picks a median {n_p95['median']:.2f} but "
-            f"ranges from 0.50 to 0.80 and delivers only "
-            f"{100 * n_p95['precision']:.1f} percent precision at "
-            f"{100 * n_p95['recall']:.1f} percent recall, because precision at a "
-            f"high cut is estimated from very few called arms and the inner "
-            f"estimate chases that noise. The threshold should therefore be "
-            f"fixed once, as it is here, not re-tuned per campaign.")
-    f1_txt = ""
-    if n_f1:
-        f1_txt = (f" For contrast, maximising F1 selects a median "
-                  f"{n_f1['median']:.2f} and reaches "
-                  f"{100 * n_f1['precision']:.1f} percent precision at "
-                  f"{100 * n_f1['recall']:.1f} percent recall, the opposite "
-                  f"operating point and the one shipped before this analysis.")
 
     caption = [
         f"All panels use the stored out-of-fold predictions of the production "
@@ -418,42 +406,65 @@ def main():
         f"family spans a fold, repeated over {n_seeds} shuffle seeds. Every arm "
         f"is scored by a model fitted without it. Counts are one full pass over "
         f"the cohort, averaged across seeds; bands in A are plus or minus one "
-        f"standard deviation across seeds.",
+        f"standard deviation across seeds. Panel B counts per DESIGN rather "
+        f"than per arm, since an arm is a (design, ligand) pair and a design "
+        f"simulated against both ligands would otherwise be counted twice.",
+
+        f"The cut is chosen for DISCOVERY. The goal is finding binders whose "
+        f"sequences are unlike those already known, not confirming the ones "
+        f"that are, and those two goals want opposite ends of this curve. "
+        f"A confirmation campaign should use 0.75 instead, and panels A and C "
+        f"give its numbers.",
 
         f"(A) Precision at {chosen:.2f} is "
         f"{100 * at(pc, chosen):.1f} plus or minus {100 * at(pc_sd, chosen):.1f} "
-        f"percent, against {100 * at(pc, 0.50):.1f} percent at the 0.50 default "
-        f"and {100 * at(pc, 0.34):.1f} percent at the F1-optimal 0.34. Precision "
-        f"is flat from {chosen:.2f} to 0.80 "
-        f"({100 * at(pc, 0.80):.1f} percent) while recall keeps falling, so "
-        f"{chosen:.2f} is the highest cut that still buys precision. 0.50 is "
-        f"scikit-learn's default rather than a choice, and this model is not "
-        f"calibrated at it: arms scoring 0.40 to 0.50 are binders 65 percent of "
-        f"the time.",
+        f"percent per arm, against {100 * at(pc, 0.50):.1f} percent at the 0.50 "
+        f"default and {100 * at(pc, 0.75):.1f} percent at 0.75. Precision is "
+        f"nearly flat from 0.75 to 0.80 while recall keeps falling, which is "
+        f"what made 0.75 the right CONFIRMATION cut. 0.50 is scikit-learn's "
+        f"default rather than a choice, and this model is not calibrated at it: "
+        f"arms scoring 0.40 to 0.50 are binders 65 percent of the time.",
 
-        f"(B) The difference quotient between thresholds {STEP:.2f} apart. Read "
-        f"right to left: lowering the cut from 0.50 to 0.45 buys an extra binder "
-        f"for well under one wasted assay, whereas below 0.34 the price passes "
-        f"three. Above {chosen:.2f} the curve is the argument against going "
-        f"higher, since further tightening gives up binders for precision that "
-        f"is no longer improving.",
+        f"(B) The panel that decides it. 'Novel' counts binders lacking the "
+        f"five residues (81D, 83L, 92M, 141K, 159I) that EVERY call at 0.75 "
+        f"carries, so they are the binders a sequence lookup over this library "
+        f"cannot reach. At 0.75 the model returns {int(hi['novel'])} of "
+        f"{int(hi['novel_pool'])} of them and reaches "
+        f"{int(hi['binder_clusters'])} of the 27 clusters that hold a binder: "
+        f"its {int(hi['called'])} calls are one family, {100 * hi['mean_identity']:.0f} "
+        f"percent identical to each other against 37 percent among true "
+        f"binders. At {chosen:.2f} cluster coverage roughly doubles to "
+        f"{int(row['binder_clusters'])}, {int(row['novel'])} of the "
+        f"{int(row['novel_pool'])} diverse binders are recovered, and "
+        f"design-level precision falls only to {100 * row['precision']:.0f} "
+        f"percent. Below {chosen:.2f} the trade reverses: 0.35 buys two more "
+        f"novel binders for seven more points of precision, and 0.25 collapses "
+        f"to 61 percent.",
 
         f"(C) At {chosen:.2f} a pass finds {at(mtp, chosen):.0f} of the "
-        f"{int(n_pos)} binders while spending {at(mfp, chosen):.1f} assay slots "
-        f"on nonbinders, against {at(mtp, 0.50):.0f} found and "
-        f"{at(mfp, 0.50):.1f} wasted at 0.50. The tightening costs "
-        f"{at(mtp, 0.50) - at(mtp, chosen):.0f} binders and saves "
-        f"{at(mfp, 0.50) - at(mfp, chosen):.1f} wasted assays, which is the "
-        f"trade the campaign has to be willing to make.",
+        f"{int(n_pos)} binder ARMS while spending {at(mfp, chosen):.1f} assay "
+        f"slots on nonbinders, against {at(mtp, 0.75):.0f} found and "
+        f"{at(mfp, 0.75):.1f} wasted at 0.75. Roughly nine extra wasted assays "
+        f"per pass is the price of the coverage in panel B.",
 
         f"(D) Any threshold is equivalent to a claim about R, how many wasted "
         f"assay slots one missed binder is worth. No panel can supply R: it is "
         f"set by the cost of a well and a day against the cost of a design that "
-        f"is never revisited. What the panel does supply is the consequence of "
-        f"each value, and the implied rate at {chosen:.2f} is deliberately "
-        f"extreme.",
+        f"is never revisited. What the panel supplies is the consequence of "
+        f"each value.",
 
-        nested_txt + f1_txt,
+        f"Validation and limits. Choosing the cut on ten of the twenty shuffle "
+        f"seeds and measuring it on the other ten, over 40 random splits, "
+        f"selects a median {opt['median_pick']:.2f} under a precision "
+        f"objective, so the curves here are stable rather than seed noise. "
+        f"Two honest caveats on panel B. The motif is read off the model's own "
+        f"calls at 0.75, so it describes what the model finds and is not an "
+        f"independently validated rule. And on this cohort a bare lookup for "
+        f"those five residues matches the model's precision at higher recall, "
+        f"while sequence-only baselines outrank these MD features even on the "
+        f"motif-free designs (AP 0.655 against 0.456). Whether MD features "
+        f"transfer better to a chemically distinct ligand is the open question "
+        f"the CDCA, PZQ and TETRAC holdouts are meant to settle.",
     ]
     bottom = caption_layout(fig, [c for c in caption if c])
     fig.get_layout_engine().set(rect=(0.005, bottom, 0.99, 0.985 - bottom))

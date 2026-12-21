@@ -105,9 +105,8 @@ def panel_single(ax, summ: pd.DataFrame, tasks):
     ax.set_xticks(base)
     ax.set_xticklabels([lab for _, lab in metrics], fontsize=9)
     ax.set_ylabel("Score (mean of 20 seeds, bars = 1 SD)", fontsize=10)
-    # At a 95 percent precision operating point three precision bars reach 0.98,
-    # so an in-axes legend sits on their value labels. The extra headroom keeps
-    # the legend clear of them without rescaling the bars themselves.
+    # The tallest bars run near 0.9, so an in-axes legend would otherwise sit
+    # on their value labels. The headroom keeps it clear without rescaling.
     ax.set_ylim(0, 1.34)
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.legend(fontsize=8, loc="upper left", ncol=2, framealpha=0.9)
@@ -219,35 +218,32 @@ def main():
         "on the concatenated out-of-fold predictions, not averaged per fold: "
         "19 percent of folds hold fewer than 5 binders, and a fold with one "
         "binder returns an F1 of 0 or 1 by arithmetic rather than by skill. "
-        f"Each is taken at that task's frozen decision threshold ({thr}), fixed "
-        "before any holdout is seen. The three bile acid tasks share ONE rule: "
-        "the lowest cut on the 0.05 grid reaching 95 percent precision, because "
-        "an arm sent to assay should very likely bind. Precision is therefore "
-        "matched by construction and its bars carry no information; the "
-        "comparison the figure exists to make is RECALL at that common "
-        "standard, where LCA-3-S recovers 55 percent of its binders, pooled 34 "
-        "and LCA alone 18. That is the clearest statement here that LCA is the "
-        "hard ligand, and it is not visible in ROC AUC, which is threshold-free "
-        "and remains the right cross-task summary of ranking. "
-        "Maximising precision has no useful literal answer, since precision "
-        "reaches 100 percent at a high enough cut by calling almost nothing "
-        "(pooled at 0.90 calls 12 arms, LCA 2), so a common floor is what makes "
-        "the four numbers answerable at all. "
-        "The standard costs recall deliberately: pooled finds 29 of its 85 "
-        "binders and spends 1.2 assay slots on nonbinders, against 53 found and "
-        "7.7 wasted at the 0.50 default. Choosing that cut on ten of the twenty "
-        "shuffle seeds and measuring it on the other ten overstates precision "
-        "by only 0.26 percentage points on average, so these bars are not an "
-        "artefact of the threshold having been read off the same predictions; "
-        "see ba_threshold_justification.png. "
-        "The 95-sequence task is the one bar outside the rule, left at 0.50. It "
-        "is a different cohort unaffected by the exclusion, it runs without the "
-        "role_bridge family entirely (its only source predates the ligand "
-        "bond-order fix while its other features do not), and it cannot reach "
-        "95 percent precision at any usable point: that cut would be 0.85, "
-        "calling 4.1 arms per run with a worst seed of 75 percent. Its "
-        "precision, recall and F1 are therefore NOT comparable with the other "
-        "three.")
+        f"Each is taken at the frozen decision threshold ({thr}), fixed before "
+        "any holdout is seen. ALL FOUR tasks share one cut, 0.45, so the "
+        "operating point is identical and the precision SPREAD is a finding "
+        "rather than an artefact: it ranks the tasks by how hard each is, "
+        "LCA-3-S 0.90, pooled 0.86, LCA alone 0.79, the 95-sequence cohort "
+        "0.70. An earlier version of this figure put each task at its own "
+        "95-percent-precision cut, which made precision equal by construction "
+        "and so made that bar carry no information at all. "
+        "0.45 is a discovery cut, not a confirmation cut. At the previous "
+        "pooled 0.75 the model called 21 designs at 100 percent precision, but "
+        "every one carried the same five residues (81D, 83L, 92M, 141K, 159I), "
+        "it reached only 8 of the 27 sequence clusters holding a binder, and it "
+        "returned NONE of the 24 binders that lack those residues. At 0.45 "
+        "precision falls to 88 percent per design while it reaches 14 of "
+        "those 27 clusters and recovers 10 of those 24 diverse binders. The "
+        "trade is roughly five wasted assays in 42 for ten designs no sequence "
+        "lookup over this library would have proposed; see "
+        "ba_threshold_justification.png and ba_pooled_model_report.png. "
+        "ROC AUC is threshold-free and is unchanged by any of this, so it "
+        "remains the right cross-task summary of ranking. "
+        "The 95-sequence task still differs in two ways that the shared cut "
+        "does not fix: it is a different cohort unaffected by the exclusion, "
+        "and it runs without the role_bridge family entirely, since its only "
+        "source predates the ligand bond-order fix while its other features do "
+        "not. Read it as a reference point for the earlier design, not as a "
+        "fourth member of the comparison.")
     wrapped, bottom, y = caption_layout(cap1, fig_h)
     fig.set_layout_engine("constrained", rect=(0.005, bottom, 0.99, 0.94 - bottom))
     fig.text(0.012, y, wrapped, va="top", ha="left", fontsize=8.5)

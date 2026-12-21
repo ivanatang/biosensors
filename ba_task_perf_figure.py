@@ -226,7 +226,7 @@ def panel_bars(ax, summ, tasks, value_rotation: int = 90, value_fontsize: float 
         legend_ncol: Legend columns.
         legend_fontsize: Point size of the legend text.
         ylim_top: Top of the y axis. Headroom for the value labels AND the
-            in-axes legend above them; at a 95 percent precision operating
+            in-axes legend above them; at a high-precision operating
             point the tallest bars reach 0.98, so this cannot be tight.
             and the legend need; no metric here can exceed 1.
     """
@@ -451,8 +451,8 @@ def main():
                   "metrics by task\n"
                   "7-fold StratifiedGroupKFold, sequence clusters at 0.875 "
                   "identity, 20 seeds, grouped out-of-fold\n"
-                  "(each bile-acid task at its own 95%-precision cut, so "
-                  "precision is matched and recall is the comparison; 1 SD)",
+                  "(all tasks at one shared 0.45 discovery cut, so the "
+                  "precision spread ranks task difficulty; 1 SD)",
                   fontsize=11)
     if note:
         bars.supxlabel(note, fontsize=9, color="#555555")

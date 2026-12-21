@@ -102,66 +102,71 @@ ROLE_BRIDGE_COLS_ALL = ["rb_fullany", "rb_fullany_donor", "rb_d_latch",
 LIGAND_DEPENDENT_FAMILIES = frozenset({
     "core_tail_delta", "role_bridge", "salt_bridge", "water_bridge", "ligand"})
 
-# ── Frozen decision thresholds ───────────────────────────────────────────
+# ── Frozen decision thresholds ───────────────────────────────────────────────
 # A prospective holdout test needs its threshold fixed before any holdout label
 # is seen, so these are constants rather than something each caller re-derives.
 #
-# Every cohort below uses ONE rule: the lowest cut on the 0.05 grid reaching 95
-# percent precision on the stored out-of-fold predictions (20 shuffle seeds, 10
-# for the transferable schema). An arm sent to assay should very likely bind, so
-# precision is held to a common standard and the cohorts are then compared on
-# the recall each can deliver at it. Precision and recall below are the mean
-# over seeds of each seed's global out-of-fold score, which is what the figures
-# report; the counts are that mean expressed per run over the cohort:
+# ONE cut, 0.45, for every cohort and both schemas of the shipped bundle. This
+# replaces an earlier per-cohort 95 percent precision floor (pooled 0.75, lcam
+# 0.80, lca3s 0.65), which was chosen when the goal was to confirm binders. The
+# goal is now to DISCOVER binders whose sequences are unlike the ones already
+# known, and the high-precision cut cannot do that at all. Measured per design
+# over the 16 variable positions, from ba_binder_diversity.py:
 #
-#   cohort        cut   precision  worst seed   recall   binders found
-#   pooled        0.75      95.9%       93.1%    34.1%   29.0 of 85
-#   transferable  0.70      95.5%       91.2%    42.5%   36.1 of 85
-#   lca3s         0.65      95.2%       91.7%    55.3%   19.9 of 36
-#   lcam          0.80      97.5%       90.9%    18.0%    8.8 of 49
+#   cut  called  precision  recall  binder clu  mean identity  novel binders
+#   0.75     21      100%      40%          8          70.4%        0 of 24
+#   0.65     29       93%      52%          9          60.8%        2 of 24
+#   0.55     35       89%      60%         12          53.8%        5 of 24
+#   0.45     42       88%      71%         14          50.8%       10 of 24
+#   0.35     48       81%      75%         16          44.8%       12 of 24
+#   0.25     69       61%      81%         18          36.2%       14 of 24
 #
-# "Maximize precision" has no useful literal answer: precision goes to 100
-# percent at a high enough cut by calling almost nothing (pooled reaches it at
-# 0.90 on 12 arms, lcam on 2). A fixed floor is what makes the four numbers
-# answerable and comparable, and the comparison it enables is the recall column:
-# at equal precision LCA-3-S recovers 55 percent of its binders, pooled 34, and
-# LCA alone 18, which is the clearest statement in the project that LCA is the
-# hard ligand.
+# "binder clu" counts, of the 27 sequence clusters holding a true binder, how
+# many the cut reaches with a correct call.
 #
-# 0.50 is sklearn's default, not a choice, and no cohort is calibrated at it:
-# pooled out-of-fold arms predicted in the 0.40 to 0.50 band are binders 65
-# percent of the time.
+# "Novel" counts binders lacking the five residues (81D, 83L, 92M, 141K, 159I)
+# that every single call at 0.75 carries, so they are the binders a sequence
+# lookup over this library cannot reach. At 0.75 the model returns ZERO of
+# them: its calls are one family, twice as self-similar as the binders actually
+# are (70 percent mean pairwise identity against 37 percent among true
+# binders), covering 8 of the 27 clusters that hold a binder.
 #
-# Three things justify the pooled 0.75 specifically, from
-# ba_threshold_justification_figure.py, and they transfer to the rest:
-#  - Precision is FLAT from 0.75 to 0.80 (95.9 against 95.8) while recall keeps
-#    falling, so 0.75 is the highest cut that still buys anything.
-#  - It is not an artefact of reading the curve it was chosen from: picking the
-#    cut on ten of the twenty shuffle seeds and measuring it on the other ten,
-#    over 40 splits, selects a median 0.74 and overstates precision by +0.26
-#    percentage points on average, +1.47 at the 90th percentile.
-#  - The cut must be FIXED, not re-selected per campaign. Nested selection under
-#    the same floor (chosen on inner folds, applied once to the held-out fold,
-#    35 folds) picks a median 0.70 but ranges 0.50 to 0.80 and delivers only
-#    88.2 percent precision at 44.0 percent recall, because precision at a high
-#    cut rests on few called arms and the inner estimate chases that noise.
+# 0.45 is where that changes for the least precision. Precision falls 100 to 88
+# percent, roughly five wasted assays in 42, while cluster coverage nearly
+# doubles (8 to 14 of 27), mean identity among the calls drops to 51 percent,
+# and 10 of the 24 diverse binders are recovered. Below 0.45 precision falls
+# faster than novelty rises: 0.35 buys 2 more novel binders for 7 more points
+# of precision, and 0.25 collapses to 61 percent.
 #
-# What this costs: pooled leaves 56 of its 85 binders uncalled. Any threshold is
-# equivalent to a claim about R, how many wasted assay slots one missed binder
-# is worth, and pooled 0.75 implies R near 0.08, one wasted assay treated as
-# costing 12 missed binders. That is a deliberate choice, not a tuned optimum.
-# The milder alternative measured for pooled is 0.65: 91.5 percent precision, 40
-# binders found, 3.8 wasted.
+# The model does have real signal out in that diverse region, which is why
+# lowering the cut works rather than just adding noise: restricted to the 187
+# designs without the motif (24 binders, 13 percent base rate) it still scores
+# AUC 0.818. The 0.75 cut simply sat above all of it.
 #
-# lca95 is deliberately left at the default and is NOT part of the comparison.
-# It cannot reach 95 percent precision at any usable operating point: its cut
-# would be 0.85, which calls 4.1 arms per run and whose worst seed is 75 percent
-# precision, so the estimate is noise rather than an operating point. That the
-# earlier 95-sequence design cannot deliver high precision at any recall worth
-# having is itself a result, not a gap to paper over.
+# Arm-level out-of-fold precision and recall at this one cut, mean over 20
+# shuffle seeds, with the worst seed in brackets:
+#
+#   pooled        86.0% [83.3%] precision, 66.9% recall, 66.1 arms called
+#   transferable  84.6% [79.7%] precision, 63.8% recall, 64.1 arms called
+#   lca3s         90.2% [89.3%] precision, 75.8% recall, 30.2 arms called
+#   lcam          78.8% [76.3%] precision, 59.8% recall, 37.2 arms called
+#   lca95         70.2% [67.9%] precision, 77.2% recall, 51.7 arms called
+#
+# Sharing one cut is deliberate. Under the old per-cohort floor the cohorts had
+# equal precision by construction, so that bar carried no information; here the
+# operating point is identical and the precision SPREAD is the finding, ranking
+# the cohorts by how hard each task is. The transferable schema is held at the
+# same number rather than matched on precision, because at 0.45 the two schemas
+# already land within 1.4 points of each other.
+#
+# What this costs: 88 percent precision means roughly one assay in eight is
+# spent on a non-binder. That is the deliberate price of reaching designs the
+# known motif does not cover, and it is a choice about the goal, not a tuned
+# optimum. If a campaign needs confirmation rather than discovery, 0.75 is
+# still the right cut and ba_threshold_justification.png still documents it.
 DEFAULT_THRESHOLD = 0.50
-PRODUCTION_THRESHOLD = {"pooled": 0.75, "pooled_transferable": 0.70,
-                        "lcam": 0.80, "lca3s": 0.65}
+PRODUCTION_THRESHOLD = {"pooled": 0.45, "pooled_transferable": 0.45,
+                        "lcam": 0.45, "lca3s": 0.45, "lca95": 0.45}
 
 K_PER_GROUP = {"dw_pocket": 12, "core_tail_delta": 16}
 
