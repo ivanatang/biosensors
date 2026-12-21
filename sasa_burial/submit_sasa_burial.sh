@@ -4,86 +4,69 @@
 #SBATCH --error=/projects/ivta1597/biosensors/logs/sasa_bur_%A_%a.err
 #SBATCH --account=ucb351_asc4
 #SBATCH --partition=acpu
-#SBATCH --time=01:00:00
+#SBATCH --time=02:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=1
+#SBATCH --cpus-per-task=4
 #SBATCH --constraint=ib
 #SBATCH --qos=cpu-normal
 #SBATCH --mail-user=ivana.tang@colorado.edu
-#SBATCH --mail-type=BEGIN,END,FAIL
-#SBATCH --array=1-280%25
+#SBATCH --mail-type=END,FAIL
 #
 # Buried SASA for the bile-acid cohort, one array task per arm.
 #
 #   mkdir -p /projects/ivta1597/biosensors/logs          # once, SLURM will not
-#   sbatch --array=1-$(wc -l < seq_ids_ba280.txt)%25 \
-#          sasa_burial/submit_sasa_burial.sh seq_ids_ba280.txt
+#   sbatch --array=1-277%30 sasa_burial/submit_sasa_burial.sh
 #
-# Each task is three gmx sasa passes over one 1227-frame PL_only trajectory,
-# which ran in about two minutes per arm locally on one core, so the one hour
-# wall clock is generous rather than tight.
+# The arm list is ba_arms_277.tsv, which already carries absolute paths to each
+# arm's structure and trajectory and is already the post-exclusion cohort. The
+# alternative, rebuilding paths from seq_ids plus a label-to-subdirectory map,
+# would also have to know that this cohort sits under BA_boltz_models in a
+# _qfix run directory, which is not what CLAUDE.md's production path says.
 #
-# Outputs go to a single flat directory keyed by arm name, NOT beside each
+# Outputs go to one flat directory keyed by arm name, NOT beside each
 # trajectory, because /scratch auto-deletes after 90 days and these are the
 # inputs to a feature table that has to outlive the trajectories.
 set -uo pipefail
 
 GMX="/projects/ivta1597/pkgs/gromacs-2025.3/bin/gmx"
-BASE="/scratch/alpine/ivta1597/LCA_boltz_models"
-RUNREL="prod_md_0p9_cutoff_3dt_64x1_16PME_642dd"
-OUTDIR="/scratch/alpine/ivta1597/sasa_burial"
 REPO="/projects/ivta1597/biosensors"
-SEQ_IDS="${1:-$REPO/seq_ids_ba280.txt}"
-
-declare -A TYPE_SUBDIR=(
-    ["Binder"]="binders"
-    ["False Positive"]="nonbinders"
-    ["Low Confidence"]="neg_low_pkt"
-    ["Fail Geometry"]="neg_fail_gate"
-)
+MANIFEST="${1:-/scratch/alpine/ivta1597/ba_arms_277.tsv}"
+OUTDIR="${2:-/scratch/alpine/ivta1597/sasa_burial}"
 
 module purge
 module load gcc
 module load openmpi
+# Without this the linker picks the HPC image's old /lib64/libstdc++.so.6 and
+# gmx dies on missing GLIBCXX_3.4.26/29/32 and CXXABI_1.3.13/15, measured on
+# this cohort. CLAUDE.md documents the same fallback for pandas; it bites any
+# binary built against a newer libstdc++, GROMACS included. The env's own copy
+# (libstdc++.so.6.0.34) carries every symbol the error names.
+export LD_LIBRARY_PATH="/projects/ivta1597/software/anaconda/envs/biosensors/lib:${LD_LIBRARY_PATH:-}"
 
 mkdir -p "$OUTDIR"
 
-line=$(sed -n "${SLURM_ARRAY_TASK_ID}p" "$SEQ_IDS")
+line=$(sed -n "${SLURM_ARRAY_TASK_ID}p" "$MANIFEST")
 if [[ -z "$line" ]]; then
     echo "No entry for array task ${SLURM_ARRAY_TASK_ID} - exiting"
     exit 0
 fi
-IFS=$'\t' read -r folder_name label custom_base <<< "$line"
+IFS=$'\t' read -r arm gro xtc sdf <<< "$line"
+ndx="$(dirname "$xtc")/index.ndx"
 
-subdir="${TYPE_SUBDIR[$label]:-}"
-if [[ -z "$subdir" ]]; then
-    echo "ERROR: unknown label '$label' for $folder_name" >&2
-    exit 1
-fi
-if [[ -n "${custom_base:-}" ]]; then
-    rundir="${custom_base}/${RUNREL}"
-else
-    rundir="${BASE}/${subdir}/${folder_name}/${RUNREL}"
-fi
+echo "Task ${SLURM_ARRAY_TASK_ID}: $arm"
 
-echo "Task ${SLURM_ARRAY_TASK_ID}: $folder_name ($label)"
-echo "  rundir: $rundir"
-
-if [[ -f "${OUTDIR}/${folder_name}_prot.xvg" ]]; then
+if [[ -s "${OUTDIR}/${arm}_prot.xvg" ]]; then
     echo "  SKIP: already done"
     exit 0
 fi
-for f in medoid_PL.pdb PL_only_40_500ns.xtc; do
-    if [[ ! -f "${rundir}/${f}" ]]; then
-        echo "  ERROR: missing ${rundir}/${f}" >&2
+for f in "$gro" "$xtc" "$ndx"; do
+    if [[ ! -f "$f" ]]; then
+        echo "  ERROR: missing $f" >&2
         exit 1
     fi
 done
 
-bash "$REPO/sasa_burial/sasa_burial_one.sh" \
-    "${rundir}/medoid_PL.pdb" \
-    "${rundir}/PL_only_40_500ns.xtc" \
-    "${OUTDIR}/${folder_name}" \
-    "$GMX"
+bash "$REPO/sasa_burial/sasa_burial_one.sh" "$gro" "$xtc" \
+    "${OUTDIR}/${arm}" "$GMX" "$ndx"
 echo "Task ${SLURM_ARRAY_TASK_ID} complete"
