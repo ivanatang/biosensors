@@ -1,0 +1,31 @@
+Baseline cohort: 95 sequences (SEQ_SOURCE='ngs_observed'), feature values from qfix_500ns_feat_table.csv (bond-order corrected)
+277 arms, 85 binders | 14 burial features
+
+1. SEPARATION, binder against nonbinder
+
+              feature  median_binder  median_nonbinder    effect        p note        q
+   sasa_frac_bur_mean       0.954978          0.964776 -0.319485 0.000022      0.000314
+    sasa_bur_lig_mean     605.971036        631.554602 -0.265931 0.000418      0.002927
+ sasa_bur_pocket_mean     334.191587        324.565097  0.230882 0.002190      0.010220
+    sasa_occ_bur_gt90       0.992989          0.996576 -0.218444 0.003704      0.012520
+     sasa_bur_lig_min     521.200000        546.550000 -0.214277 0.004471      0.012520
+  sasa_bur_apolar_std      17.382938         16.594056  0.202083 0.007340      0.017127
+ sasa_bur_apolar_mean     456.244298        460.057602 -0.191789 0.010947      0.021894
+  sasa_bur_polar_mean     132.753004        177.399947 -0.161152 0.032532      0.056932
+    sasa_frac_bur_min       0.850742          0.857056 -0.152819 0.042640      0.066329
+    sasa_frac_bur_std       0.019017          0.018694  0.141054 0.061333      0.085866
+  sasa_bur_iface_mean     479.039794        497.963316 -0.081127 0.282010      0.358921
+sasa_apolar_frac_mean       0.779127          0.712885  0.071324 0.344297      0.401679
+     sasa_bur_lig_std      20.694601         20.530544  0.050858 0.500239      0.538719
+    sasa_occ_bur_gt75       1.000000          1.000000  0.015012 0.689758      0.689758
+
+
+2. MODEL IMPACT, 10 paired seeds, 86 sequence clusters held whole
+
+  metric                  base         + burial     delta   wins         p
+  auc            0.8974 +/-0.0124    0.8950 +/-0.0109   -0.0023   4/10    0.0840
+  ap             0.8424 +/-0.0169    0.8420 +/-0.0139   -0.0004   3/10    0.6250
+  precision      0.8626 +/-0.0118    0.8599 +/-0.0169   -0.0027   5/10    0.5703
+  recall         0.6718 +/-0.0170    0.6847 +/-0.0206   +0.0129   8/10    0.0273
+
+wrote analysis/ML/sasa/ba_sasa_separation.csv, _model_impact.csv, _oof.csv.gz
